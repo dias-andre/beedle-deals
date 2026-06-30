@@ -6,49 +6,9 @@
 
 The project is structured around hexagonal architecture principles, dividing the codebase into three distinct layers:
 
-```
-                     +-----------------------------+
-                     |      INBOUND ADAPTERS       |
-                     |  (driving / primary side)   |
-                     |                             |
-                     |  Web (REST controller)      |
-                     |  Discord (slash command)    |
-                     +------------+----------------+
-                                  |
-                                  | calls
-                                  v
-                     +-----------------------------+
-                     |      APPLICATION LAYER      |
-                     |   (use-case orchestrators)  |
-                     |                             |
-                     |  DealApplication            |
-                     |  GroupApplication           |
-                     +------------+----------------+
-                                  |
-                    implements    |    depends on
-                      +-----------+-----------+
-                      |                       |
-                      v                       v
-          +------------------+    +---------------------------+
-          |   INBOUND PORTS  |    |    OUTBOUND PORTS         |
-          | (use case ifaces)|    | (repository/gateway        |
-          |                  |    |  interfaces)              |
-          | PostDealUseCase  |    | NotificationServicePort   |
-          | GroupUseCases    |    | GroupRepositoryPort        |
-          +------------------+    +------------+---------------+
-                                                |
-                                   implements   |    depends on
-                                      +---------+---------+
-                                      |                   |
-                                      v                   v
-                          +-------------------+  +-------------------+
-                          |  OUTBOUND ADAPTERS |  | OUTBOUND ADAPTERS |
-                          | (driven side)      |  |                   |
-                          |                    |  |                   |
-                          | DiscordNotif.     |  | GroupRepoAdapter  |
-                          | Service           |  | (JPA/PostgreSQL)  |
-                          +-------------------+  +-------------------+
-```
+<center>
+  <img src="./docs/design.png"/>
+</center>
 
 - **Core / Domain (`core/`)** — Pure Java with zero framework dependencies. Contains domain entities (`Product`, `Group`), inbound ports (use-case interfaces like `PostDealUseCase`, `GroupUseCases`), and outbound ports (interfaces like `NotificationServicePort`, `GroupRepositoryPort`).
 - **Application (`application/`)** — Orchestrates use cases by implementing the inbound ports, coordinating between inbound adapters and outbound ports.
