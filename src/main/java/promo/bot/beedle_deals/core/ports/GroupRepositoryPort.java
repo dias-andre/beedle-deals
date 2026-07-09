@@ -1,16 +1,16 @@
 package promo.bot.beedle_deals.core.ports;
 
 import promo.bot.beedle_deals.core.domain.Category;
-import promo.bot.beedle_deals.core.domain.Group;
+import promo.bot.beedle_deals.core.domain.GroupModel;
 
 import java.util.List;
 import java.util.Optional;
 
 public interface GroupRepositoryPort {
-    Group saveGroup(Group gp);
+    GroupModel saveGroup(GroupModel gp);
     boolean deleteGroup(String externalId);
-    Optional<Group> getGroupByExternalId(String externalId);
-    List<Group> listGroupsByCategory(Category category);
-    void addGroupCategory(Category category, Group group);
-    void removeGroupCategory(Category category, Group group);
+    Optional<GroupModel> getGroupByExternalId(String externalId);
+    List<GroupModel> listGroupsByCategory(Category category);
+    void addGroupCategory(Category category, GroupModel group);
+    void removeGroupCategory(Category category, GroupModel group);
 }

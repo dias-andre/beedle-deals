@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import promo.bot.beedle_deals.core.domain.Group;
+import promo.bot.beedle_deals.core.domain.GroupModel;
 import promo.bot.beedle_deals.core.ports.GroupRepositoryPort;
 import promo.bot.beedle_deals.core.usecases.GroupUseCases;
 
@@ -32,7 +32,7 @@ public class GroupApplicationTest {
     void shouldCreateGroup() {
         when(repository.saveGroup(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
-        Group result = groupApplication.createGroup("deals-group", "channel-123");
+        GroupModel result = groupApplication.createGroup("deals-group", "channel-123");
 
         assertEquals("channel-123", result.getExternalId());
         assertNotNull(result.getRegisteredAt());
@@ -55,10 +55,10 @@ public class GroupApplicationTest {
 
     @Test
     void shouldFindExistingGroup() {
-        var group = new Group("deals-group", "channel-123", null);
+        var group = new GroupModel("deals-group", "channel-123", null);
         when(repository.getGroupByExternalId("channel-123")).thenReturn(Optional.of(group));
 
-        Optional<Group> result = groupApplication.getGroup("channel-123");
+        Optional<GroupModel> result = groupApplication.getGroup("channel-123");
 
         assertTrue(result.isPresent());
         assertEquals("channel-123", result.get().getExternalId());

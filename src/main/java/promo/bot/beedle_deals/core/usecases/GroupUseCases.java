@@ -1,11 +1,11 @@
 package promo.bot.beedle_deals.core.usecases;
 
-import promo.bot.beedle_deals.core.domain.Group;
+import promo.bot.beedle_deals.core.domain.GroupModel;
 
 import java.util.Optional;
 
 public interface GroupUseCases {
-    Group createGroup(String name, String externalId);
+    GroupModel createGroup(String name, String externalId);
     boolean deleteGroup(String externalId);
-    Optional<Group> getGroup(String externalId);
+    Optional<GroupModel> getGroup(String externalId);
 }

@@ -4,10 +4,9 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.springframework.stereotype.Repository;
 import promo.bot.beedle_deals.core.domain.Category;
-import promo.bot.beedle_deals.core.domain.Group;
+import promo.bot.beedle_deals.core.domain.GroupModel;
 import promo.bot.beedle_deals.core.exceptions.NotFoundException;
 import promo.bot.beedle_deals.core.ports.GroupRepositoryPort;
-import promo.bot.beedle_deals.adapters.out.db.models.ChatModel;
 
 import java.util.List;
 import java.util.Optional;
@@ -19,52 +18,43 @@ public class GroupRepositoryAdapter implements GroupRepositoryPort {
     private EntityManager entityManager;
 
     @Override
-    public Group saveGroup(Group gp) {
-        ChatModel newChat = new ChatModel(gp);
-        entityManager.persist(newChat);
-        return newChat.toDomain();
+    public GroupModel saveGroup(GroupModel gp) {
+        entityManager.persist(gp);
+        return gp;
     }
 
     @Override
     public boolean deleteGroup(String externalId) {
         int affectedLines = entityManager.createQuery(
-                "DELETE FROM ChatModel c WHERE c.externalId = :externalId"
+                "DELETE FROM GroupModel c WHERE c.externalId = :externalId"
                 ).setParameter("externalId", externalId).executeUpdate();
 
         return affectedLines > 0;
     }
 
     @Override
-    public Optional<Group> getGroupByExternalId(String externalId) {
-        ChatModel chat = entityManager.createQuery("SELECT c FROM ChatModel c WHERE c.externalId = :externalId", ChatModel.class)
+    public Optional<GroupModel> getGroupByExternalId(String externalId) {
+        GroupModel group = entityManager.createQuery("SELECT c FROM GroupModel c WHERE c.externalId = :externalId", GroupModel.class)
                 .setParameter("externalId", externalId)
                 .getSingleResultOrNull();
 
-        if(chat == null) {
-            return Optional.empty();
-        }
-
-        return Optional.of(chat.toDomain());
+        return Optional.ofNullable(group);
     }
 
     @Override
     @SuppressWarnings("unchecked")
-    public List<Group> listGroupsByCategory(Category category) {
-        List<ChatModel> groupList =  entityManager.createNativeQuery("""
+    public List<GroupModel> listGroupsByCategory(Category category) {
+        return entityManager.createNativeQuery("""
             SELECT c.* FROM chats c
             INNER JOIN chats_categories cc ON cc.chat_id = c.id
             WHERE cc.category_name = :category_name
-        """, ChatModel.class)
+        """, GroupModel.class)
                 .setParameter("category_name", category.name())
                 .getResultList();
-
-        return groupList.stream()
-                .map(this::mapToDomain)
-                .toList();
     }
 
     @Override
-    public void addGroupCategory(Category category, Group group) {
+    public void addGroupCategory(Category category, GroupModel group) {
         int affectedLines = entityManager.createNativeQuery("""
             INSERT INTO chats_categories (chat_id, category_name)
             SELECT id, :category_name FROM chats WHERE external_id = :external_id
@@ -79,7 +69,7 @@ public class GroupRepositoryAdapter implements GroupRepositoryPort {
     }
 
     @Override
-    public void removeGroupCategory(Category category, Group group) {
+    public void removeGroupCategory(Category category, GroupModel group) {
         int affectedLines = entityManager.createNativeQuery("""
             DELETE FROM chats_categories 
             WHERE category_name = :category_name
@@ -92,9 +82,5 @@ public class GroupRepositoryAdapter implements GroupRepositoryPort {
         if(affectedLines == 0) {
             throw new NotFoundException("Group with externalId: %s, not found!".formatted(group.getExternalId()));
         }
-    }
-
-    private Group mapToDomain(ChatModel chat) {
-        return new Group(chat.getName(), chat.getExternalId(), chat.getRegisteredAt(), chat.getCategories());
     }
 }

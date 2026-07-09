@@ -1,6 +1,7 @@
 package promo.bot.beedle_deals.application;
 
-import promo.bot.beedle_deals.core.domain.Product;
+import promo.bot.beedle_deals.core.domain.GroupModel;
+import promo.bot.beedle_deals.core.domain.ProductModel;
 import promo.bot.beedle_deals.core.exceptions.NotificationDeliveryException;
 import promo.bot.beedle_deals.core.exceptions.UnprocessableEntityException;
 import promo.bot.beedle_deals.core.ports.GroupRepositoryPort;
@@ -18,7 +19,7 @@ public class DealApplication implements PostDealUseCase {
     }
 
     @Override
-    public void execute(Product product, String groupId) {
+    public void execute(ProductModel product, String groupId) {
         if(groupId.isEmpty()) {
             throw new UnprocessableEntityException("The externalGroupId must be a valid string");
         }

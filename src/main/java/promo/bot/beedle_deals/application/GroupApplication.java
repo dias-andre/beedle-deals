@@ -1,7 +1,7 @@
 package promo.bot.beedle_deals.application;
 
 import jakarta.transaction.Transactional;
-import promo.bot.beedle_deals.core.domain.Group;
+import promo.bot.beedle_deals.core.domain.GroupModel;
 import promo.bot.beedle_deals.core.ports.GroupRepositoryPort;
 import promo.bot.beedle_deals.core.usecases.GroupUseCases;
 
@@ -17,8 +17,8 @@ public class GroupApplication implements GroupUseCases {
 
     @Override
     @Transactional
-    public Group createGroup(String name, String externalId) {
-        Group newgp = new Group(name, externalId, OffsetDateTime.now());
+    public GroupModel createGroup(String name, String externalId) {
+        GroupModel newgp = new GroupModel(name, externalId, OffsetDateTime.now());
         this.repository.saveGroup(newgp);
         return newgp;
     }
@@ -31,7 +31,7 @@ public class GroupApplication implements GroupUseCases {
 
     @Override
     @Transactional
-    public Optional<Group> getGroup(String externalId) {
+    public Optional<GroupModel> getGroup(String externalId) {
         return this.repository.getGroupByExternalId(externalId);
     }
 }

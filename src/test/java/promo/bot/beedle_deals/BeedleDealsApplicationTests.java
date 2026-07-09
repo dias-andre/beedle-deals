@@ -9,11 +9,11 @@ import promo.bot.beedle_deals.application.GroupApplicationTest;
 
 @Suite
 @SelectClasses({
-        DealApplicationTest.class,
-        GroupApplicationTest.class,
-        NotificationControllerTest.class,
-        GroupRepositoryAdapterTest.class
+    DealApplicationTest.class,
+    GroupApplicationTest.class,
+    NotificationControllerTest.class,
+    GroupRepositoryAdapterTest.class
 })
 class BeedleDealsApplicationTests {
-    // RunsAllTests
+  // RunsAllTests
 }

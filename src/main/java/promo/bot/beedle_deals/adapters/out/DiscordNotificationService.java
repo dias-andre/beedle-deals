@@ -8,8 +8,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Service;
 import promo.bot.beedle_deals.adapters.in.discord.DiscordSlashCommandListener;
-import promo.bot.beedle_deals.core.domain.Group;
-import promo.bot.beedle_deals.core.domain.Product;
+import promo.bot.beedle_deals.core.domain.GroupModel;
+import promo.bot.beedle_deals.core.domain.ProductModel;
 import promo.bot.beedle_deals.core.exceptions.NotificationDeliveryException;
 import promo.bot.beedle_deals.core.ports.NotificationServicePort;
 
@@ -31,7 +31,7 @@ public class DiscordNotificationService implements NotificationServicePort {
     }
 
     @Override
-    public void sendProduct(Product product, Group gp) {
+    public void sendProduct(ProductModel product, GroupModel gp) {
         var channel = this.jdaApi.getTextChannelById(gp.getExternalId());
         if (channel == null)
             throw new NotificationDeliveryException("Failed to get channel with id %s".formatted(gp.getExternalId()));

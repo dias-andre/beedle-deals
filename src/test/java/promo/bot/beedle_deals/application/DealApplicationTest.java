@@ -5,8 +5,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import promo.bot.beedle_deals.core.domain.Group;
-import promo.bot.beedle_deals.core.domain.Product;
+import promo.bot.beedle_deals.core.domain.GroupModel;
+import promo.bot.beedle_deals.core.domain.ProductModel;
 import promo.bot.beedle_deals.core.exceptions.NotificationDeliveryException;
 import promo.bot.beedle_deals.core.exceptions.UnprocessableEntityException;
 import promo.bot.beedle_deals.core.ports.GroupRepositoryPort;
@@ -30,17 +30,17 @@ public class DealApplicationTest {
 
     private PostDealUseCase dealApplication;
 
-    private Product validProduct;
+    private ProductModel validProduct;
 
     @BeforeEach
     void setUp() {
         dealApplication = new DealApplication(notificationService, groupRepository);
-        validProduct = new Product("Gaming Headset", "https://example.com/deal", "https://example.com/img.jpg", 19990, 25);
+        validProduct = new ProductModel("Gaming Headset", "https://example.com/deal", "https://example.com/img.jpg", 19990, 25);
     }
 
     @Test
     void shouldSendNotificationWhenGroupExists() {
-        var group = new Group("deals-group", "123456789012345678", OffsetDateTime.now());
+        var group = new GroupModel("deals-group", "123456789012345678", OffsetDateTime.now());
         when(groupRepository.getGroupByExternalId("123456789012345678")).thenReturn(Optional.of(group));
 
         dealApplication.execute(validProduct, "123456789012345678");
