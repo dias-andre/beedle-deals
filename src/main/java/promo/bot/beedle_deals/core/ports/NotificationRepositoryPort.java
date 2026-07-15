@@ -1,0 +1,15 @@
+package promo.bot.beedle_deals.core.ports;
+
+import java.util.Optional;
+
+import promo.bot.beedle_deals.core.domain.NotificationModel;
+
+public interface NotificationRepositoryPort {
+  NotificationModel save(NotificationModel notification);
+
+  NotificationModel update(NotificationModel notification);
+
+  boolean delete(NotificationModel notification);
+
+  Optional<NotificationModel> find(NotificationModel notification);
+}
