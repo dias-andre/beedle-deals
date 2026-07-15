@@ -5,17 +5,21 @@ import org.springframework.context.annotation.Configuration;
 import promo.bot.beedle_deals.application.DealApplication;
 import promo.bot.beedle_deals.application.GroupApplication;
 import promo.bot.beedle_deals.core.ports.GroupRepositoryPort;
+import promo.bot.beedle_deals.core.ports.LLMGeneratorPort;
+import promo.bot.beedle_deals.core.ports.NotificationRepositoryPort;
 import promo.bot.beedle_deals.core.ports.NotificationServicePort;
+import promo.bot.beedle_deals.core.ports.ProductRepositoryPort;
 
 @Configuration
 public class BeanConfiguration {
-    @Bean
-    public DealApplication postDealUseCase(NotificationServicePort notificationPort, GroupRepositoryPort repo) {
-        return new DealApplication(notificationPort, repo);
-    }
+  @Bean
+  public DealApplication postDealUseCase(NotificationServicePort notificationPort, GroupRepositoryPort groupRepo,
+      ProductRepositoryPort productRepo, NotificationRepositoryPort notificationRepository, LLMGeneratorPort llm) {
+    return new DealApplication(groupRepo, productRepo, notificationRepository, notificationPort, llm);
+  }
 
-    @Bean
-    public GroupApplication groupApplication(GroupRepositoryPort groupRepositoryPort) {
-        return new GroupApplication(groupRepositoryPort);
-    }
+  @Bean
+  public GroupApplication groupApplication(GroupRepositoryPort groupRepositoryPort) {
+    return new GroupApplication(groupRepositoryPort);
+  }
 }
