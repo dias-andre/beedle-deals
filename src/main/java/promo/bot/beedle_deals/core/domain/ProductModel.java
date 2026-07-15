@@ -6,6 +6,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
+import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -15,6 +16,7 @@ import java.util.UUID;
 
 @Entity
 @NoArgsConstructor
+@AllArgsConstructor
 @Table(name = "products")
 @Getter
 @Setter
@@ -31,11 +33,6 @@ public class ProductModel {
   @Column(columnDefinition = "VARCHAR", length = 255, nullable = false)
   private String name;
 
-  private String affiliateUrl;
-  private String imageUrl;
-  private Integer priceInCents;
-  private Integer discountPercent;
-
   @Column(columnDefinition = "VARCHAR", length = 255, nullable = false)
   private String generatedTitle;
 
@@ -43,14 +40,6 @@ public class ProductModel {
 
   @Column(updatable = false, nullable = false)
   private OffsetDateTime registeredAt;
-
-  public ProductModel(String name, String affiliateUrl, String imageUrl, Integer priceInCents, Integer discountPercent) {
-    this.name = name;
-    this.affiliateUrl = affiliateUrl;
-    this.imageUrl = imageUrl;
-    this.priceInCents = priceInCents;
-    this.discountPercent = discountPercent;
-  }
 
   @PrePersist
   private void onCreate() {
