@@ -12,16 +12,16 @@ import promo.bot.beedle_deals.adapters.in.web.dtos.SendProductDTO;
 @RestController
 @RequestMapping("/api/v1/notifications")
 public class NotificationController {
-    private final PostDealUseCase dealUseCase;
+  private final PostDealUseCase dealUseCase;
 
-    public NotificationController(PostDealUseCase dealUseCase) {
-        this.dealUseCase = dealUseCase;
-    }
+  public NotificationController(PostDealUseCase dealUseCase) {
+    this.dealUseCase = dealUseCase;
+  }
 
-    @PostMapping
-    public ResponseEntity<String> sendNotification(@Valid @RequestBody SendProductDTO dto) {
-        this.dealUseCase.execute(dto.product().toDomain(), dto.externalGroupId());
+  @PostMapping
+  public ResponseEntity<String> sendNotification(@Valid @RequestBody SendProductDTO dto) {
+    this.dealUseCase.execute(dto.parseToNotificationRequest());
 
-        return ResponseEntity.ok().body("Notification sent");
-    }
+    return ResponseEntity.ok().body("Notification sent");
+  }
 }
