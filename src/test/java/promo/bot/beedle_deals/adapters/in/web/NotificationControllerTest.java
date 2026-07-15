@@ -118,7 +118,7 @@ public class NotificationControllerTest {
 
   @Test
   void shouldReturn422WhenUseCaseThrowsUnprocessableEntity() throws Exception {
-    doThrow(new UnprocessableEntityException("invalid")).when(dealUseCase).execute(any(), any());
+    doThrow(new UnprocessableEntityException("invalid")).when(dealUseCase).execute(any());
 
     var body = Map.of(
         "product", Map.of(
@@ -137,7 +137,7 @@ public class NotificationControllerTest {
 
   @Test
   void shouldReturn400WhenUseCaseThrowsNotificationDelivery() throws Exception {
-    doThrow(new NotificationDeliveryException("group not found")).when(dealUseCase).execute(any(), any());
+    doThrow(new NotificationDeliveryException("group not found")).when(dealUseCase).execute(any());
 
     var body = Map.of(
         "product", Map.of(
