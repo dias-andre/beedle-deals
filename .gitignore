@@ -1,4 +1,5 @@
 *.md
+*.backup
 !README.md
 .env
 HELP.md
