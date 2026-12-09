@@ -35,11 +35,13 @@ public class NotificationControllerTest {
     var body = Map.of(
         "product", Map.of(
             "name", "Gaming Headset",
+            "category", "Eletronicos",
             "affiliateUrl", "https://example.com/deal",
             "imageUrl", "https://example.com/img.jpg",
             "priceInCents", 19990,
             "discountPercent", 25),
-        "externalGroupId", "123456789012345678");
+        "externalGroupId", "123456789012345678",
+        "platform", "some-platform");
 
     mockMvc.perform(post("/api/v1/notifications")
         .contentType(MediaType.APPLICATION_JSON)
@@ -53,11 +55,13 @@ public class NotificationControllerTest {
     var body = Map.of(
         "product", Map.of(
             "name", "Product",
+            "category", "Eletronicos",
             "affiliateUrl", "https://example.com",
             "imageUrl", "https://example.com/img.jpg",
             "priceInCents", 1000,
             "discountPercent", 10),
-        "externalGroupId", "");
+        "externalGroupId", "",
+        "platform", "some-platform");
 
     mockMvc.perform(post("/api/v1/notifications")
         .contentType(MediaType.APPLICATION_JSON)
@@ -70,11 +74,13 @@ public class NotificationControllerTest {
     var body = Map.of(
         "product", Map.of(
             "name", "",
+            "category", "Eletronicos",
             "affiliateUrl", "https://example.com",
             "imageUrl", "https://example.com/img.jpg",
             "priceInCents", 1000,
             "discountPercent", 10),
-        "externalGroupId", "channel-123");
+        "externalGroupId", "channel-123",
+        "platform", "some-platform");
 
     mockMvc.perform(post("/api/v1/notifications")
         .contentType(MediaType.APPLICATION_JSON)
@@ -87,11 +93,13 @@ public class NotificationControllerTest {
     var body = Map.of(
         "product", Map.of(
             "name", "Product",
+            "category", "Eletronicos",
             "affiliateUrl", "not-a-url",
             "imageUrl", "https://example.com/img.jpg",
             "priceInCents", 1000,
             "discountPercent", 10),
-        "externalGroupId", "channel-123");
+        "externalGroupId", "channel-123",
+        "platform", "some-platform");
 
     mockMvc.perform(post("/api/v1/notifications")
         .contentType(MediaType.APPLICATION_JSON)
@@ -104,11 +112,13 @@ public class NotificationControllerTest {
     var body = Map.of(
         "product", Map.of(
             "name", "Product",
+            "category", "Eletronicos",
             "affiliateUrl", "https://example.com",
             "imageUrl", "https://example.com/img.jpg",
             "priceInCents", -1,
             "discountPercent", 10),
-        "externalGroupId", "channel-123");
+        "externalGroupId", "channel-123",
+        "platform", "some-platform");
 
     mockMvc.perform(post("/api/v1/notifications")
         .contentType(MediaType.APPLICATION_JSON)
@@ -123,11 +133,13 @@ public class NotificationControllerTest {
     var body = Map.of(
         "product", Map.of(
             "name", "Product",
+            "category", "Eletronicos",
             "affiliateUrl", "https://example.com",
             "imageUrl", "https://example.com/img.jpg",
             "priceInCents", 1000,
             "discountPercent", 10),
-        "externalGroupId", "channel-123");
+        "externalGroupId", "channel-123",
+        "platform", "some-platform");
 
     mockMvc.perform(post("/api/v1/notifications")
         .contentType(MediaType.APPLICATION_JSON)
@@ -142,11 +154,13 @@ public class NotificationControllerTest {
     var body = Map.of(
         "product", Map.of(
             "name", "Product",
+            "category", "Eletronicos",
             "affiliateUrl", "https://example.com",
             "imageUrl", "https://example.com/img.jpg",
             "priceInCents", 1000,
             "discountPercent", 10),
-        "externalGroupId", "channel-123");
+        "externalGroupId", "channel-123",
+        "platform", "some-platform");
 
     mockMvc.perform(post("/api/v1/notifications")
         .contentType(MediaType.APPLICATION_JSON)
