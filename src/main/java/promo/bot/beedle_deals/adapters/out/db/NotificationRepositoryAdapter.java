@@ -29,7 +29,7 @@ public class NotificationRepositoryAdapter implements NotificationRepositoryPort
   @Override
   public boolean delete(NotificationModel notification) {
     int affectedLines = entityManager
-        .createQuery("DELETE FROM NotificationModel n WHERE n.id = :notificationId", NotificationModel.class)
+        .createQuery("DELETE FROM NotificationModel n WHERE n.id = :notificationId")
         .setParameter("notificationId", notification.getId())
         .executeUpdate();
 
