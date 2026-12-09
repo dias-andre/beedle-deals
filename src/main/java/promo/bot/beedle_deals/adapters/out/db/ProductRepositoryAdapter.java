@@ -37,7 +37,7 @@ public class ProductRepositoryAdapter implements ProductRepositoryPort {
   @Override
   public Optional<ProductModel> getByCanonicalSlug(String slug) {
     ProductModel product = this.entityManager
-        .createQuery("SELECT p FROM ProductModel WHERE p.canonicalSlug = :slug", ProductModel.class)
+        .createQuery("SELECT p FROM ProductModel p WHERE p.canonicalSlug = :slug", ProductModel.class)
         .setParameter("slug", slug).getSingleResultOrNull();
 
     return Optional.ofNullable(product);
