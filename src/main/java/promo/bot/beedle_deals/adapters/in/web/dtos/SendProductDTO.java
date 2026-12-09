@@ -10,8 +10,10 @@ public record SendProductDTO(
     @NotBlank String platform) {
 
   public NotificationRequestData parseToNotificationRequest() {
-    return new NotificationRequestData(this.product().name(), this.product().category(), this.platform(),
+    var request = new NotificationRequestData(this.product().name(), this.product().category(), this.platform(),
         this.product().affiliateUrl(), this.product().imageUrl(), this.product().priceInCents(),
         this.product().discountPercent(), this.externalGroupId());
+    request.setExternalId(this.product().externalId());
+    return request;
   }
 }

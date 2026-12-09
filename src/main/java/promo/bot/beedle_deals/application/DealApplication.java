@@ -1,5 +1,8 @@
 package promo.bot.beedle_deals.application;
 
+import java.text.Normalizer;
+import java.util.Locale;
+
 import jakarta.transaction.Transactional;
 import promo.bot.beedle_deals.core.domain.NotificationModel;
 import promo.bot.beedle_deals.core.domain.NotificationRequestData;
@@ -40,7 +43,7 @@ public class DealApplication implements PostDealUseCase {
         .orElseThrow(() -> new NotificationDeliveryException("Group not found!"));
 
     NotificationModel payload = new NotificationModel();
-    ProductModel product = new ProductModel();
+    ProductModel product;
 
     String canonicalSlug = this.llmGenerator.generateCanonicalSlug(notificationData.getProductName());
 
@@ -48,20 +51,38 @@ public class DealApplication implements PostDealUseCase {
     if (productFound.isPresent()) {
       product = productFound.get();
     } else {
-      var generatedCopy = this.llmGenerator.generateSalesCopy(product, notificationData.getRawCategory());
+      product = new ProductModel();
       product.setName(notificationData.getProductName());
       product.setCanonicalSlug(canonicalSlug);
+      product.setTagSlug(toSlug(notificationData.getRawCategory()));
+
+      var generatedCopy = this.llmGenerator.generateSalesCopy(product, notificationData.getRawCategory());
       product.setGeneratedTitle(generatedCopy.getTitle());
       product.setGeneratedDescription(generatedCopy.getDescription());
       this.productRepository.create(product);
     }
 
     payload.setProduct(product);
+    payload.setPlatform(notificationData.getPlatform());
+    // Falls back to the canonical slug when the caller did not send the platform's own product id.
+    payload.setExternalId(notificationData.getExternalId() != null && !notificationData.getExternalId().isBlank()
+        ? notificationData.getExternalId()
+        : canonicalSlug);
     payload.setAffiliateUrl(notificationData.getAffiliateUrl());
     payload.setImageUrl(notificationData.getImageUrl());
     payload.setPriceInCents(notificationData.getPriceInCents());
     payload.setDiscountPercent(notificationData.getDiscountPercent());
     this.notificationRepository.save(payload);
     this.notificationService.sendNotification(payload, gpFound);
+  }
+
+  private static String toSlug(String value) {
+    if (value == null)
+      return "";
+    return Normalizer.normalize(value, Normalizer.Form.NFD)
+        .replaceAll("\\p{M}", "")
+        .toLowerCase(Locale.ROOT)
+        .replaceAll("[^a-z0-9]+", "-")
+        .replaceAll("^-+|-+$", "");
   }
 }

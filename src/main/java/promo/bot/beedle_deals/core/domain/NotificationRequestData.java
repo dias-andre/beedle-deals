@@ -9,6 +9,7 @@ public class NotificationRequestData {
   private Integer priceInCents;
   private Integer discountPercent;
   private String externalGroupId;
+  private String externalId;
 
   public NotificationRequestData(String productName, String rawCategory, String platform, String affiliateUrl,
       String imageUrl, Integer priceInCents, Integer discountPercent, String externalGroupId) {
@@ -87,5 +88,13 @@ public class NotificationRequestData {
 
   public void setExternalGroupId(String externalGroupId) {
     this.externalGroupId = externalGroupId;
+  }
+
+  public String getExternalId() {
+    return externalId;
+  }
+
+  public void setExternalId(String externalId) {
+    this.externalId = externalId;
   }
 }
