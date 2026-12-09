@@ -20,8 +20,8 @@ jobs:
           distribution: 'temurin'
           cache: maven
 
-      - name: Install Project Depencencies
-        run: mvn dependency:go-offline
+      - name: Install Project Dependencies
+        run: mvn -B dependency:go-offline
 
       - name: Run Tests
-        run: mvn test
+        run: mvn -B test
