@@ -7,6 +7,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import promo.bot.beedle_deals.core.exceptions.AlreadyExistsException;
 import promo.bot.beedle_deals.core.exceptions.NotificationDeliveryException;
 import promo.bot.beedle_deals.core.exceptions.UnprocessableEntityException;
 import promo.bot.beedle_deals.core.usecases.PostDealUseCase;
@@ -145,6 +146,27 @@ public class NotificationControllerTest {
         .contentType(MediaType.APPLICATION_JSON)
         .content(objectMapper.writeValueAsString(body)))
         .andExpect(status().isUnprocessableContent());
+  }
+
+  @Test
+  void shouldReturn409WhenDealWasAlreadyNotified() throws Exception {
+    doThrow(new AlreadyExistsException("duplicated")).when(dealUseCase).execute(any());
+
+    var body = Map.of(
+        "product", Map.of(
+            "name", "Product",
+            "category", "Eletronicos",
+            "affiliateUrl", "https://example.com",
+            "imageUrl", "https://example.com/img.jpg",
+            "priceInCents", 1000,
+            "discountPercent", 10),
+        "externalGroupId", "channel-123",
+        "platform", "some-platform");
+
+    mockMvc.perform(post("/api/v1/notifications")
+        .contentType(MediaType.APPLICATION_JSON)
+        .content(objectMapper.writeValueAsString(body)))
+        .andExpect(status().isConflict());
   }
 
   @Test

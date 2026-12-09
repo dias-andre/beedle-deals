@@ -7,6 +7,7 @@ import jakarta.transaction.Transactional;
 import promo.bot.beedle_deals.core.domain.NotificationModel;
 import promo.bot.beedle_deals.core.domain.NotificationRequestData;
 import promo.bot.beedle_deals.core.domain.ProductModel;
+import promo.bot.beedle_deals.core.exceptions.AlreadyExistsException;
 import promo.bot.beedle_deals.core.exceptions.NotificationDeliveryException;
 import promo.bot.beedle_deals.core.exceptions.UnprocessableEntityException;
 import promo.bot.beedle_deals.core.ports.GroupRepositoryPort;
@@ -46,6 +47,17 @@ public class DealApplication implements PostDealUseCase {
     ProductModel product;
 
     String canonicalSlug = this.llmGenerator.generateCanonicalSlug(notificationData.getProductName());
+    // Falls back to the canonical slug when the caller did not send the platform's own product id.
+    String externalId = notificationData.getExternalId() != null && !notificationData.getExternalId().isBlank()
+        ? notificationData.getExternalId()
+        : canonicalSlug;
+
+    // Same platform + product + price was already announced: skip before spending LLM calls or writing anything.
+    if (this.notificationRepository.existsByDeal(notificationData.getPlatform(), externalId,
+        notificationData.getPriceInCents())) {
+      throw new AlreadyExistsException("This deal was already notified (platform=%s, externalId=%s, price=%d)"
+          .formatted(notificationData.getPlatform(), externalId, notificationData.getPriceInCents()));
+    }
 
     var productFound = this.productRepository.getByCanonicalSlug(canonicalSlug);
     if (productFound.isPresent()) {
@@ -64,10 +76,7 @@ public class DealApplication implements PostDealUseCase {
 
     payload.setProduct(product);
     payload.setPlatform(notificationData.getPlatform());
-    // Falls back to the canonical slug when the caller did not send the platform's own product id.
-    payload.setExternalId(notificationData.getExternalId() != null && !notificationData.getExternalId().isBlank()
-        ? notificationData.getExternalId()
-        : canonicalSlug);
+    payload.setExternalId(externalId);
     payload.setAffiliateUrl(notificationData.getAffiliateUrl());
     payload.setImageUrl(notificationData.getImageUrl());
     payload.setPriceInCents(notificationData.getPriceInCents());

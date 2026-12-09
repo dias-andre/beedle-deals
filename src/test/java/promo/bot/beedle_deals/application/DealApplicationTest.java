@@ -9,6 +9,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import promo.bot.beedle_deals.core.domain.GroupModel;
 import promo.bot.beedle_deals.core.domain.NotificationRequestData;
 import promo.bot.beedle_deals.core.domain.ProductModel;
+import promo.bot.beedle_deals.core.exceptions.AlreadyExistsException;
 import promo.bot.beedle_deals.core.exceptions.NotificationDeliveryException;
 import promo.bot.beedle_deals.core.exceptions.UnprocessableEntityException;
 import promo.bot.beedle_deals.core.ports.GroupRepositoryPort;
@@ -95,6 +96,21 @@ public class DealApplicationTest {
     when(groupRepository.getGroupByExternalId("unknown")).thenReturn(Optional.empty());
 
     assertThrows(NotificationDeliveryException.class, () -> dealApplication.execute(invalidRequest));
+    verify(notificationService, never()).sendNotification(any(), any());
+  }
+
+  @Test
+  void shouldThrowAndNotPersistWhenDealWasAlreadyNotified() {
+    var group = new GroupModel("deals-group", groupId, OffsetDateTime.now());
+    when(groupRepository.getGroupByExternalId(groupId)).thenReturn(Optional.of(group));
+    when(llmGenerator.generateCanonicalSlug("AirPods Pro 2")).thenReturn("airpods-pro-2");
+    when(notificationRepository.existsByDeal("some-platform", "airpods-pro-2", 12000)).thenReturn(true);
+
+    assertThrows(AlreadyExistsException.class, () -> dealApplication.execute(notificationRequestData));
+
+    verify(notificationRepository, never()).save(any());
+    verify(productRepository, never()).create(any());
+    verify(llmGenerator, never()).generateSalesCopy(any(), any());
     verify(notificationService, never()).sendNotification(any(), any());
   }
 }

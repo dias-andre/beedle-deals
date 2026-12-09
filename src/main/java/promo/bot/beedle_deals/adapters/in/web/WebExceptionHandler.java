@@ -1,6 +1,7 @@
 package promo.bot.beedle_deals.adapters.in.web;
 
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -18,7 +19,15 @@ import java.time.OffsetDateTime;
 public class WebExceptionHandler {
     @ExceptionHandler(AlreadyExistsException.class)
     public ResponseEntity<ErrorDTO> alreadyExistsException(AlreadyExistsException e) {
-        return ResponseEntity.status(400).body(new ErrorDTO("ALREADY_EXISTS", e.getMessage(), OffsetDateTime.now()));
+        return ResponseEntity.status(409).body(new ErrorDTO("ALREADY_EXISTS", e.getMessage(), OffsetDateTime.now()));
+    }
+
+    // Safety net for concurrent requests that slip past the existence check and hit a unique constraint.
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ErrorDTO> dataIntegrityViolation(DataIntegrityViolationException e) {
+        log.warn("Data integrity violation -> {}", e.getMostSpecificCause().getMessage());
+        return ResponseEntity.status(409).body(new ErrorDTO("CONFLICT",
+                "The request conflicts with existing data (possibly a duplicated deal)", OffsetDateTime.now()));
     }
 
     @ExceptionHandler(NotificationDeliveryException.class)

@@ -45,4 +45,16 @@ public class NotificationRepositoryAdapter implements NotificationRepositoryPort
 
     return Optional.ofNullable(notificationFound);
   }
+
+  @Override
+  public boolean existsByDeal(String platform, String externalId, Integer priceInCents) {
+    Long total = entityManager
+        .createQuery("SELECT COUNT(n) FROM NotificationModel n WHERE n.platform = :platform "
+            + "AND n.externalId = :externalId AND n.priceInCents = :price", Long.class)
+        .setParameter("platform", platform)
+        .setParameter("externalId", externalId)
+        .setParameter("price", priceInCents)
+        .getSingleResult();
+    return total > 0;
+  }
 }

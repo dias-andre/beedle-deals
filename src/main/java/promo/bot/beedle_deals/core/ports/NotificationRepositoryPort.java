@@ -12,4 +12,6 @@ public interface NotificationRepositoryPort {
   boolean delete(NotificationModel notification);
 
   Optional<NotificationModel> find(NotificationModel notification);
+
+  boolean existsByDeal(String platform, String externalId, Integer priceInCents);
 }
