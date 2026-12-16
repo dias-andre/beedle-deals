@@ -6,10 +6,6 @@ Beedle Deals is a friendly bot that takes a product you found on sale and posts 
 
 If you run a deals community, an affiliate channel or just want to tell your friends about a great price, Beedle does the boring part for you.
 
-<center>
-  <img src="./docs/design.png"/>
-</center>
-
 ## What you get
 
 - **Posts that look good** — every deal arrives as a polished Discord message with the product image and a link ready to click.
