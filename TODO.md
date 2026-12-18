@@ -46,6 +46,21 @@ CSRF vale para requisições de sessão e para `setup`/`login`; não vale para a
 - [ ] Ajustar `Dockerfile` para multi-stage build: estágio Node roda `npm run build`, estágio Java copia o resultado para `src/main/resources/static`
 - [ ] Testar o fluxo completo via `docker compose up`: setup → login → enviar deal → ver no histórico
 
-## Fase 6 — Documentação
+## Fase 6 — Infraestrutura: HTTPS com reverse proxy
+
+- [ ] Adicionar serviço `caddy` ao `docker-compose.yaml` (imagem `caddy:2`, portas `80:80` e `443:443`, volumes `caddy_data`/`caddy_config`, `depends_on: api`)
+- [ ] Escrever `Caddyfile` com dois cenários documentados:
+  - sem `DOMAIN` definido → `reverse_proxy` simples em HTTP, sem certificado (uso atual, só IP)
+  - com `DOMAIN` definido → Caddy emite certificado Let's Encrypt automaticamente para esse domínio
+- [ ] Adicionar `DOMAIN` (opcional) ao `.env.example`, com comentário explicando que ativa o HTTPS automático quando preenchido
+- [ ] Adicionar `COOKIE_SECURE` ao `.env.example` (`true` por padrão em `APP_MODE=prod`), controlando a flag `Secure` do cookie de sessão — precisa ficar `false` em ambientes sem HTTPS (ex. teste local só por IP)
+- [ ] Configurar `server.forward-headers-strategy=framework` no `application.yaml`, para o Spring Boot reconhecer corretamente o `X-Forwarded-Proto` enviado pelo Caddy
+- [ ] Restringir o mapeamento de porta do serviço `api` no `docker-compose.yaml` para `127.0.0.1:8080:8080` (em vez de `8080:8080`), impedindo acesso direto por fora do Caddy
+- [ ] Documentar no README um caminho opcional de certificado autoassinado (ex. `mkcert`) para quem quiser testar HTTPS localmente antes de ter um domínio
+- [ ] Adicionar um passo de teste manual: confirmar que o cookie de sessão só sai com a flag `Secure` quando a conexão é de fato HTTPS
+- [ ] Documentar no README a migração "sem domínio → com domínio": o que muda é só preencher `DOMAIN` no `.env` e subir o compose de novo, nada mais
+- [ ] Deixar explícito que `/api/v1/notifications` (autenticado por `MASTER_API_KEY`) não muda de comportamento com o TLS, mas passa a ficar acessível só através do Caddy, como ponto único de entrada
+
+## Fase 7 — Documentação
 - [ ] Atualizar o `README` com instruções de primeiro acesso ao painel
 - [ ] Atualizar a tabela de variáveis de ambiente, se novas forem adicionadas
