@@ -8,8 +8,8 @@ Beedle Deals is a bot that receives a product deal over REST and posts it to Dis
 
 ```bash
 ./mvnw test                                      # all tests (H2 in memory, no services needed)
-./mvnw test -Dtest=NotificationControllerTest    # one class
-./mvnw test -Dtest='NotificationControllerTest#shouldReturn200WhenNotificationIsSent'   # one method
+./mvnw test -Dtest=AuthControllerTest            # one class
+./mvnw test -Dtest='AuthControllerTest#shouldInvalidateSessionOnLogout'   # one method
 ./mvnw clean package -DskipTests                 # build the jar
 ./run.sh                                         # run locally; loads .env (needs a reachable PostgreSQL)
 docker compose up --build                        # app (prod profile) + PostgreSQL
@@ -39,11 +39,22 @@ The slug call happens on every request; the copy is generated only once per prod
 
 ## Database
 
-Flyway migrations live in `src/main/resources/db/migration` and are run by `FlywayConfig`. Tests disable Flyway and let Hibernate create the schema from the entities, so a broken migration does not fail the test suite.
+Flyway migrations live in `src/main/resources/db/migration` and are run by `FlywayConfig`. Tests disable Flyway and let Hibernate create the schema from the entities, so constraints must be declared in both places and a broken migration does not fail the test suite.
 
 ## Authentication
 
-In the `prod` profile, `ApiKeyInterceptor` (registered by `infra/config/WebConfig`) requires the `X-API-KEY` header, matching `MASTER_API_KEY`, on every `/api/**` route. Other profiles leave the API open.
+Rules live in `infra/config/SecurityConfig`:
+
+| Routes (`/api/v1`) | `prod` profile |
+|---|---|
+| `POST /auth/setup` | `X-API-KEY` |
+| `POST /auth/login` | open |
+| other `/auth/*` | session |
+| everything else under `/api` | session or `X-API-KEY` |
+
+Outside `prod` no API key is required, but session routes stay protected. CSRF applies to session requests and to `setup`/`login`, not to API key clients. The single admin is enforced by a unique column in `admin_user`.
+
+In `@WebMvcTest`, add `@Import(SecurityConfig.class)`, otherwise Spring's default security applies. `csrf()` from spring-security-test swaps the CSRF token repository of the cached context, so tests that assert on the `XSRF-TOKEN` cookie need a fresh context.
 
 ## Tests
 
