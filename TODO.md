@@ -13,15 +13,15 @@ Regras de acesso (em produção, o painel nunca recebe o `MASTER_API_KEY` no có
 
 CSRF vale para requisições de sessão e para `setup`/`login`; não vale para as autenticadas por `X-API-KEY` (exceto `setup`).
 
-- [ ] Criar migration `V6__create_admin_user.sql` com a tabela `admin_user`
-- [ ] Criar entidade `AdminUser` + repositório, seguindo o padrão hexagonal (port + adapter) já usado no projeto
-- [ ] Configurar Spring Security: `SecurityFilterChain` com sessão por cookie `HttpOnly`/`Secure`/`SameSite=Strict`, CSRF habilitado para as rotas do painel
-- [ ] Endpoint `POST /api/v1/auth/setup` (exige `X-API-KEY`; recusa com 409 se `admin_user` já tiver registro)
-- [ ] Substituir o `ApiKeyInterceptor` pelas regras acima no `SecurityFilterChain`
-- [ ] Endpoint `POST /api/v1/auth/login`
-- [ ] Endpoint `POST /api/v1/auth/logout`
-- [ ] Endpoint `GET /api/v1/auth/me`
-- [ ] Testes unitários dos novos endpoints, no padrão de `NotificationControllerTest`
+- [x] Criar migration `V6__create_admin_user.sql` com a tabela `admin_user`
+- [x] Criar entidade `AdminUser` + repositório, seguindo o padrão hexagonal (port + adapter) já usado no projeto
+- [x] Configurar Spring Security: `SecurityFilterChain` com sessão por cookie `HttpOnly`/`Secure`/`SameSite=Strict`, CSRF habilitado para as rotas do painel
+- [x] Endpoint `POST /api/v1/auth/setup` (exige `X-API-KEY`; recusa com 409 se `admin_user` já tiver registro)
+- [x] Substituir o `ApiKeyInterceptor` pelas regras acima no `SecurityFilterChain`
+- [x] Endpoint `POST /api/v1/auth/login`
+- [x] Endpoint `POST /api/v1/auth/logout`
+- [x] Endpoint `GET /api/v1/auth/me`
+- [x] Testes unitários dos novos endpoints, no padrão de `NotificationControllerTest`
 
 ## Fase 2 — Backend: endpoints de apoio ao painel
 - [ ] Expor `GET /api/v1/groups` a partir do `GroupUseCases` já existente
