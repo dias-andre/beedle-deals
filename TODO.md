@@ -1,10 +1,23 @@
 # TODO — Painel Admin do Beedle Deals
 
 ## Fase 1 — Backend: autenticação
+
+Regras de acesso (em produção, o painel nunca recebe o `MASTER_API_KEY` no código):
+
+| Rotas | Como autenticar |
+|---|---|
+| `POST /api/v1/auth/setup` | `X-API-KEY`, digitado uma vez no primeiro acesso |
+| `POST /api/v1/auth/login` | aberta |
+| `POST /api/v1/auth/logout`, `GET /api/v1/auth/me` | sessão |
+| `/api/v1/notifications`, `/api/v1/groups` | sessão **ou** `X-API-KEY` |
+
+CSRF vale para requisições de sessão e para `setup`/`login`; não vale para as autenticadas por `X-API-KEY` (exceto `setup`).
+
 - [ ] Criar migration `V6__create_admin_user.sql` com a tabela `admin_user`
 - [ ] Criar entidade `AdminUser` + repositório, seguindo o padrão hexagonal (port + adapter) já usado no projeto
 - [ ] Configurar Spring Security: `SecurityFilterChain` com sessão por cookie `HttpOnly`/`Secure`/`SameSite=Strict`, CSRF habilitado para as rotas do painel
-- [ ] Endpoint `POST /api/v1/auth/setup` (recusa com 409 se `admin_user` já tiver registro)
+- [ ] Endpoint `POST /api/v1/auth/setup` (exige `X-API-KEY`; recusa com 409 se `admin_user` já tiver registro)
+- [ ] Substituir o `ApiKeyInterceptor` pelas regras acima no `SecurityFilterChain`
 - [ ] Endpoint `POST /api/v1/auth/login`
 - [ ] Endpoint `POST /api/v1/auth/logout`
 - [ ] Endpoint `GET /api/v1/auth/me`
@@ -22,7 +35,7 @@
 - [ ] Implementar `RequireAuth`, que checa `GET /api/v1/auth/me` antes de liberar rotas protegidas
 
 ## Fase 4 — Frontend: telas
-- [ ] Tela `/setup` (criar senha de admin)
+- [ ] Tela `/setup` (criar senha de admin, informando o `X-API-KEY`)
 - [ ] Tela `/login`
 - [ ] Tela `/enviar-deal` (formulário que chama `POST /api/v1/notifications`)
 - [ ] Tela `/canais` (lista `GET /api/v1/groups`)
