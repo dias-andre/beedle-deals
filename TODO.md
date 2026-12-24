@@ -24,9 +24,19 @@ CSRF vale para requisições de sessão e para `setup`/`login`; não vale para a
 - [x] Testes unitários dos novos endpoints, no padrão de `NotificationControllerTest`
 
 ## Fase 2 — Backend: endpoints de apoio ao painel
-- [ ] Expor `GET /api/v1/groups` a partir do `GroupUseCases` já existente
-- [ ] Criar `GET /api/v1/notifications` (histórico), estendendo `NotificationRepositoryPort`/adapter se necessário
-- [ ] Configurar o Spring Boot para servir os arquivos estáticos do frontend (`WebConfig`)
+
+Rotas que faltam (ambas com sessão ou `X-API-KEY`, já cobertas pelo `SecurityConfig`):
+
+- [ ] `GET /api/v1/groups`: lista os canais registrados (tela `/channels`)
+  - `GroupUseCases` e `GroupRepositoryPort` ainda não listam todos os canais (só por `externalId` ou categoria): adicionar o método em ambos e no adapter
+  - Criar `GroupController`
+- [ ] `GET /api/v1/notifications`: histórico de ofertas enviadas (tela `/history`)
+  - `NotificationRepositoryPort` ainda não tem listagem: adicionar no port e no adapter, mais o caso de uso
+  - Definir paginação e ordenação (sugestão: mais recentes primeiro)
+
+Também falta, sem ser rota de API:
+
+- [ ] Configurar o Spring Boot para servir os arquivos estáticos do frontend (`WebConfig`), devolvendo o `index.html` nas rotas do painel (`/login`, `/send-deal` etc.) para que recarregar a página não dê 404
 
 ## Fase 3 — Frontend: estrutura base
 - [x] Criar projeto Vite + React (TypeScript) em `frontend/`
