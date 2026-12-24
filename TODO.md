@@ -29,17 +29,20 @@ CSRF vale para requisições de sessão e para `setup`/`login`; não vale para a
 - [ ] Configurar o Spring Boot para servir os arquivos estáticos do frontend (`WebConfig`)
 
 ## Fase 3 — Frontend: estrutura base
-- [ ] Criar projeto Vite + React (TypeScript) em `frontend/`
-- [ ] Configurar React Router com as rotas do painel
-- [ ] Criar um client de API (`fetch` com `credentials: 'include'`)
-- [ ] Implementar `RequireAuth`, que checa `GET /api/v1/auth/me` antes de liberar rotas protegidas
+- [x] Criar projeto Vite + React (TypeScript) em `frontend/`
+- [x] Configurar React Router com as rotas do painel
+- [x] Criar um client de API (`fetch` com `credentials: 'include'`)
+- [x] Implementar `RequireAuth`, que checa `GET /api/v1/auth/me` antes de liberar rotas protegidas
 
 ## Fase 4 — Frontend: telas
-- [ ] Tela `/setup` (criar senha de admin, informando o `X-API-KEY`)
-- [ ] Tela `/login`
-- [ ] Tela `/enviar-deal` (formulário que chama `POST /api/v1/notifications`)
-- [ ] Tela `/canais` (lista `GET /api/v1/groups`)
-- [ ] Tela `/historico` (lista `GET /api/v1/notifications`)
+
+Interface em inglês, estilizada só com Tailwind. `/channels` e `/history` já têm rota, mas só um aviso até os endpoints da Fase 2 existirem.
+
+- [x] Tela `/setup` (criar senha de admin, informando o `X-API-KEY`)
+- [x] Tela `/login`
+- [x] Tela `/send-deal` (formulário que chama `POST /api/v1/notifications`)
+- [ ] Tela `/channels` (lista `GET /api/v1/groups`)
+- [ ] Tela `/history` (lista `GET /api/v1/notifications`)
 
 ## Fase 5 — Integração e empacotamento
 - [ ] Build do frontend (`vite build`) gerando `dist/`

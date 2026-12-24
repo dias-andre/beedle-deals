@@ -15,7 +15,7 @@ Beedle Deals is a bot that receives a product deal over REST and posts it to Dis
 docker compose up --build                        # app (prod profile) + PostgreSQL
 ```
 
-There is no linter or formatter configured.
+There is no linter or formatter configured for the Java code.
 
 ## Architecture
 
@@ -62,7 +62,16 @@ In `@WebMvcTest`, add `@Import(SecurityConfig.class)`, otherwise Spring's defaul
 
 ## Admin panel
 
-`TODO.md` is the phased roadmap. `frontend/` is only a placeholder: the panel's structure and UI design have not been decided yet, so do not make those choices without asking.
+`TODO.md` is the phased roadmap. `frontend/` is a React + TypeScript + Vite app styled with Tailwind only, organized by type (`api`, `components`, `pages`, `routes`), with the interface in English. There is no visual design yet, so do not choose one without asking.
+
+```bash
+cd frontend
+npm run dev     # proxies /api to localhost:8080
+npm run build   # type check + production build
+npm run lint    # oxlint
+```
+
+All API calls go through `src/api/client.ts`, which sends the session cookie and the CSRF header.
 
 ## Docs and CI
 
