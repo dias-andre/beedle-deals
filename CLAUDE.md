@@ -10,8 +10,10 @@ Beedle Deals is a bot that receives a product deal over REST and posts it to Dis
 ./mvnw test                                      # all tests (H2 in memory, no services needed)
 ./mvnw test -Dtest=AuthControllerTest            # one class
 ./mvnw test -Dtest='AuthControllerTest#shouldInvalidateSessionOnLogout'   # one method
-./mvnw clean package -DskipTests                 # build the jar
+./mvnw clean package -DskipTests                 # build the jar, admin panel included
+./mvnw clean package -DskipTests -DskipFrontend  # build the jar without the panel
 ./run.sh                                         # run locally; loads .env (needs a reachable PostgreSQL)
+./run.sh dev                                     # same, plus the Vite dev server on port 5173
 docker compose up --build                        # app (prod profile) + PostgreSQL
 ```
 
@@ -73,10 +75,12 @@ npm run build   # type check + production build
 npm run lint    # oxlint
 ```
 
+In production the panel is served by Spring Boot from the same jar. The `frontend-maven-plugin` downloads the Node version pinned in `pom.xml` and builds the panel into `target/classes/static` during `prepare-package`, so `test` and `spring-boot:run` do not build it. `WebConfig` serves the files and answers the panel's routes with `index.html`; unknown `/api` routes and missing files stay a 404.
+
 All API calls go through `src/api/client.ts`, which sends the session cookie and the CSRF header.
 
 ## Docs and CI
 
 `README.md` is user-facing, written in English, and documents the environment variables (see also `.env.example`).
 
-GitHub Actions runs tests on pushes and PRs to `main`. Every push to `main` or a `v*` tag also publishes a Docker image to `ghcr.io/dias-andre/beedle`; only `v*` tags move `latest`.
+GitHub Actions runs the tests and builds the jar on pushes and PRs to `main`. Every push to `main` or a `v*` tag also publishes a Docker image to `ghcr.io/dias-andre/beedle`; only `v*` tags move `latest`.

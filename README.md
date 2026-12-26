@@ -111,8 +111,8 @@ Curious about what's under the hood, or want to run it without Docker?
 - **Built with:** Java 17, Spring Boot 4, PostgreSQL 16, [JDA](https://github.com/discord-jda/JDA) for Discord and the Anthropic Java SDK.
 - **Architecture:** hexagonal (ports & adapters). The core domain and use cases know nothing about Discord, the database or the AI provider, which is what makes adding a new platform easy.
 - **API docs:** an OpenAPI/Swagger UI is generated automatically by SpringDoc.
-- **Run locally:** copy `.env.example` to `.env`, fill it in and run `./run.sh` (requires Java 17+).
-- **Build:** `./mvnw clean package -DskipTests`
+- **Run locally:** copy `.env.example` to `.env`, fill it in and run `./run.sh` (requires Java 17+). Use `./run.sh dev` to also start the admin panel with live reload on `http://localhost:5173` (requires Node.js 22.22+).
+- **Build:** `./mvnw clean package -DskipTests` creates a single jar with the API and the admin panel. Maven downloads its own Node.js; add `-DskipFrontend` to leave the panel out.
 
 <details>
 <summary>All environment variables</summary>

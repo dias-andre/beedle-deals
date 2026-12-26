@@ -67,7 +67,7 @@ Em aberto:
 
 ### 2.3 Arquivos estáticos
 
-- [ ] Configurar o Spring Boot para servir os arquivos estáticos do frontend (`WebConfig`), devolvendo o `index.html` nas rotas do painel (`/login`, `/send-deal` etc.) para que recarregar a página não dê 404
+- [x] Configurar o Spring Boot para servir os arquivos estáticos do frontend (`WebConfig`), devolvendo o `index.html` nas rotas do painel (`/login`, `/send-deal` etc.) para que recarregar a página não dê 404
 
 ## Fase 3 — Frontend: estrutura base
 - [x] Criar projeto Vite + React (TypeScript) em `frontend/`
@@ -91,8 +91,9 @@ Interface em inglês, estilizada só com Tailwind. `/channels` e `/history` já 
 - [ ] Tela `/history` (lista `GET /api/v1/notifications`)
 
 ## Fase 5 — Integração e empacotamento
-- [ ] Build do frontend (`vite build`) gerando `dist/`
-- [ ] Ajustar `Dockerfile` para multi-stage build: estágio Node roda `npm run build`, estágio Java copia o resultado para `src/main/resources/static`
+- [x] Build do frontend pelo Maven (`frontend-maven-plugin`), direto em `target/classes/static`
+- [x] Ajustar `Dockerfile` e criar `.dockerignore`: o estágio do Maven gera o painel junto com o `.jar`
+- [x] `./run.sh dev`: API e painel juntos, com atualização instantânea
 - [ ] Testar o fluxo completo via `docker compose up`: setup → login → enviar deal → ver no histórico
 
 ## Fase 6 — Infraestrutura: HTTPS com reverse proxy
