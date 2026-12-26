@@ -1,5 +1,7 @@
 # TODO — Painel Admin do Beedle Deals
 
+> As regras de acesso das Fases 1 e 2 registram o que foi feito na época. As Fases 8 a 10 substituem a `MASTER_API_KEY` e valem sobre elas.
+
 ## Fase 1 — Backend: autenticação
 
 Regras de acesso (em produção, o painel nunca recebe o `MASTER_API_KEY` no código):
@@ -99,7 +101,7 @@ Interface em inglês, estilizada só com Tailwind.
 - [ ] Impedir que a porta 8080 sirva um painel antigo de `target/classes/static` em desenvolvimento
 - [ ] Rodar o CI nesta branch (só roda em PR ou push para a `main`)
 - [ ] Com um `DISCORD_TOKEN`, testar um envio real e a recusa do Discord
-- [ ] Testar o fluxo completo via `docker compose up`: setup → login → enviar deal → ver no histórico
+- [ ] Testar o fluxo completo via `docker compose up`: link de setup do log → conectar Discord e IA → criar chave de API → enviar deal → ver no histórico
 
 ## Fase 6 — Infraestrutura: HTTPS com reverse proxy
 
@@ -115,7 +117,7 @@ Interface em inglês, estilizada só com Tailwind.
 - [ ] Documentar no README um caminho opcional de certificado autoassinado (ex. `mkcert`) para quem quiser testar HTTPS localmente antes de ter um domínio
 - [ ] Adicionar um passo de teste manual: confirmar que o cookie de sessão só sai com a flag `Secure` quando a conexão é de fato HTTPS
 - [ ] Documentar no README a migração "sem domínio → com domínio": o que muda é só preencher `DOMAIN` no `.env` e subir o compose de novo, nada mais
-- [ ] Deixar explícito que `/api/v1/notifications` (autenticado por `MASTER_API_KEY`) não muda de comportamento com o TLS, mas passa a ficar acessível só através do Caddy, como ponto único de entrada
+- [ ] Deixar explícito que `/api/v1/notifications` (autenticado por chave de API) não muda de comportamento com o TLS, mas passa a ficar acessível só através do Caddy, como ponto único de entrada
 - [ ] Limitar tentativas de login por IP (depende do IP real repassado pelo Caddy); obrigatório antes de expor o painel na internet
 
 ## Fase 7 — Documentação
@@ -123,3 +125,46 @@ Interface em inglês, estilizada só com Tailwind.
 - [x] Documentar as rotas da API e as telas do painel no `README`
 - [ ] Atualizar a tabela de variáveis de ambiente com as da Fase 6 (`DOMAIN`, `COOKIE_SECURE`)
 - [x] Atualizar a seção de autenticação do `CLAUDE.md` para múltiplos usuários
+
+## Fase 8 — Chaves de API para terceiros
+
+São três credenciais separadas: **sessão** (admins no painel), **chaves de API** (sistemas externos em `/api/v1`) e **tokens de integração** (Discord e IA, Fase 10).
+
+| Rotas | Como autenticar |
+|---|---|
+| `POST /api/v1/notifications`, `GET /api/v1/groups` | sessão **ou** chave de API (fora de `prod`, abertas) |
+| `GET /api/v1/notifications`, `DELETE /api/v1/groups/{externalId}`, `/api/v1/api-keys/**` | somente sessão |
+
+- [ ] Migration `V9`: tabela `api_key` (nome, hash SHA-256, prefixo, criação, último uso, revogação)
+- [ ] Chave aleatória de 256 bits gerada pelo servidor e mostrada uma única vez; o banco guarda só o hash
+- [ ] `GET`, `POST` e `DELETE /api/v1/api-keys`
+- [ ] Autenticar o `X-API-KEY` pelas chaves do banco e restringir o que elas acessam
+- [ ] Migration `V10`: guardar em `notifications` quem enviou (chave ou usuário) e mostrar em `/history`
+- [ ] Tela `/api-keys`: criar, copiar, listar e revogar, com exemplo de requisição
+- [ ] Testes de geração, revogação e regras de acesso
+
+## Fase 9 — Primeiro acesso sem `MASTER_API_KEY`
+
+- [ ] Código de instalação gerado pelo servidor e mostrado no log, com o link de `/setup`, enquanto não houver usuários; muda a cada reinício
+- [ ] `POST /api/v1/auth/setup` exige o código em vez do `X-API-KEY`
+- [ ] Tela `/setup` preenche o código a partir do link e entra no painel ao terminar
+- [ ] Remover a `MASTER_API_KEY` do código, do `.env.example` e do README. Quem a usa precisa criar uma chave nova no painel
+- [ ] Tela de primeiros passos: conectar o Discord, configurar a IA e criar a primeira chave (depende da Fase 10)
+
+## Fase 10 — Tokens do Discord e da IA pelo painel
+
+Os beans nascem sem token. Com a aplicação no ar, os tokens são lidos do banco e aplicados; um token inválido não impede a aplicação de subir.
+
+- [ ] Migration `V11`: tabela `integration`, uma linha por provedor (`DISCORD`, `ANTHROPIC`), com um único provedor de IA ativo por vez
+- [ ] Cifrar os tokens com AES-GCM. A chave de cifra é gerada em um arquivo num volume Docker, fora do banco; se ela se perder, basta digitar os tokens de novo
+- [ ] Rotas `/api/v1/integrations`, somente com sessão, que nunca devolvem o token (só os últimos 4 caracteres)
+- [ ] Testar o token antes de salvar e aplicar sem reiniciar; se o teste falhar, o anterior continua valendo
+- [ ] Valor do painel com prioridade; `DISCORD_TOKEN`, `ANTHROPIC_API_KEY` e `ANTHROPIC_MODEL` continuam como alternativa
+- [ ] Subir em `prod` sem `DISCORD_TOKEN`
+- [ ] Tela `/integrations`: um cartão por serviço, com instruções para leigos e escolha do modelo de IA
+- [ ] Testes de cifra, troca de token e regras de acesso
+- [ ] Conferir as migrations em um PostgreSQL real (os testes não rodam o Flyway)
+
+Em aberto:
+
+- [ ] Roteador do `LLMGeneratorPort`, quando existir um segundo provedor de IA
