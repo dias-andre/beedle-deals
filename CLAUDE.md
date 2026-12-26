@@ -77,7 +77,7 @@ npm run build   # type check + production build
 npm run lint    # oxlint
 ```
 
-In production the panel is served by Spring Boot from the same jar. The `frontend-maven-plugin` downloads the Node version pinned in `pom.xml` and builds the panel into `target/classes/static` during `prepare-package`, so `test` and `spring-boot:run` do not build it. `WebConfig` serves the files and answers the panel's routes with `index.html`; unknown `/api` routes and missing files stay a 404.
+In production the panel is served by Spring Boot from the same jar. The `frontend-maven-plugin` downloads the Node version pinned in `pom.xml` and builds the panel into `target/classes/static` during `prepare-package`, so `test` and `spring-boot:run` do not build it. A panel left there by an earlier `package` is still served on port 8080, outdated; use port 5173 in development. `WebConfig` serves the files and answers the panel's routes with `index.html`; unknown `/api` routes and missing files stay a 404.
 
 All API calls go through `src/api/client.ts`, which sends the session cookie and the CSRF header.
 
