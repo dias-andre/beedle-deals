@@ -14,6 +14,7 @@ import promo.bot.beedle_deals.adapters.out.db.NotificationRepositoryAdapterTest;
 import promo.bot.beedle_deals.application.AdminAuthApplicationTest;
 import promo.bot.beedle_deals.application.DealApplicationTest;
 import promo.bot.beedle_deals.application.GroupApplicationTest;
+import promo.bot.beedle_deals.infra.config.WebConfigTest;
 
 @Suite
 @SelectClasses({
@@ -23,6 +24,7 @@ import promo.bot.beedle_deals.application.GroupApplicationTest;
     AuthControllerTest.class,
     UserControllerTest.class,
     GroupControllerTest.class,
+    WebConfigTest.class,
     DiscordNotificationServiceTest.class,
     NotificationRepositoryAdapterTest.class,
     ApiAccessRulesTest.class,
