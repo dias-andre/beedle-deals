@@ -122,7 +122,7 @@ Curious about what's under the hood, or want to run it without Docker?
 | `DB_URL`            | PostgreSQL URL without the `jdbc:` prefix, e.g. `postgresql://localhost:5432/beedle_deals` (preset in `docker-compose.yaml`) |
 | `DB_USER`           | PostgreSQL user                                                                   |
 | `DB_PASSWORD`       | PostgreSQL password                                                               |
-| `DISCORD_TOKEN`     | Discord bot token                                                                 |
+| `DISCORD_TOKEN`     | Discord bot token (required in `prod`). Outside `prod`, leave it empty to run without Discord; deals cannot be sent |
 | `ANTHROPIC_API_KEY` | Anthropic API key used to generate titles and descriptions                        |
 | `ANTHROPIC_MODEL`   | Optional. Claude model id (default: `claude-opus-5-5`)                            |
 | `APP_MODE`          | `prod` or `dev`                                                                   |

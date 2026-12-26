@@ -5,10 +5,6 @@ import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.JDABuilder;
 import net.dv8tion.jda.api.requests.GatewayIntent;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Primary;
-import org.springframework.stereotype.Service;
 import promo.bot.beedle_deals.adapters.in.discord.DiscordSlashCommandListener;
 import promo.bot.beedle_deals.core.domain.GroupModel;
 import promo.bot.beedle_deals.core.domain.NotificationModel;
@@ -19,16 +15,13 @@ import java.awt.*;
 import java.util.concurrent.TimeUnit;
 
 @Slf4j
-@Service
-@Primary
 public class DiscordNotificationService implements NotificationServicePort {
 
   private static final long SEND_TIMEOUT_SECONDS = 15;
 
   private final JDA jdaApi;
 
-  @Autowired
-  public DiscordNotificationService(@Value("${DISCORD_TOKEN}") String dcToken,
+  public DiscordNotificationService(String dcToken,
       DiscordSlashCommandListener cmdListener) {
     this.jdaApi = JDABuilder.createLight(dcToken)
         .enableIntents(GatewayIntent.GUILD_MESSAGES)

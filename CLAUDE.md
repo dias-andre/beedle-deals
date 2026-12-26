@@ -31,7 +31,7 @@ Domain classes double as JPA entities. Repository adapters use `EntityManager` d
 
 `WebExceptionHandler` maps core exceptions to HTTP statuses, so controllers do not catch them.
 
-`DiscordNotificationService` connects to Discord in its constructor. A test that boots the whole application must mock it.
+`DiscordConfig` picks the `NotificationServicePort` bean: `DiscordNotificationService` when `DISCORD_TOKEN` is set, `DisabledNotificationService` (every send fails with a 400) when it is missing or blank. In `prod` the token is required. `DiscordNotificationService` connects to Discord in its constructor, so a test that boots the whole application must leave the token out or mock the port.
 
 ### Deal flow (`DealApplication.execute`)
 
