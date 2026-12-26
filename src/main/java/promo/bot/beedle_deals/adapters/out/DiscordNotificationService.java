@@ -16,6 +16,7 @@ import java.awt.*;
 import java.util.concurrent.TimeUnit;
 
 @Slf4j
+/** One login to Discord. {@link DiscordConnection} replaces it when the token changes. */
 public class DiscordNotificationService implements NotificationServicePort {
 
   private static final long SEND_TIMEOUT_SECONDS = 15;
@@ -53,6 +54,11 @@ public class DiscordNotificationService implements NotificationServicePort {
       throw new NotificationDeliveryException("Discord did not accept the message for channel %s"
           .formatted(gp.getExternalId()));
     }
+  }
+
+  /** Lets the messages in progress finish. */
+  void close() {
+    this.jdaApi.shutdown();
   }
 
   @Override

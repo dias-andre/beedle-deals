@@ -18,6 +18,7 @@ import promo.bot.beedle_deals.core.ports.NotificationRepositoryPort;
 import promo.bot.beedle_deals.core.ports.NotificationServicePort;
 import promo.bot.beedle_deals.core.ports.PasswordHasherPort;
 import promo.bot.beedle_deals.core.ports.ProductRepositoryPort;
+import promo.bot.beedle_deals.core.usecases.IntegrationUseCases;
 
 @Configuration
 public class BeanConfiguration {
@@ -34,9 +35,9 @@ public class BeanConfiguration {
 
   @Bean
   public SystemStatusApplication systemStatusApplication(NotificationServicePort notificationService,
-      LLMGeneratorPort llm, Environment environment) {
+      IntegrationUseCases integrations, Environment environment) {
     String mode = environment.acceptsProfiles(Profiles.of("prod")) ? "prod" : "dev";
-    return new SystemStatusApplication(notificationService, llm, mode);
+    return new SystemStatusApplication(notificationService, integrations, mode);
   }
 
   @Bean

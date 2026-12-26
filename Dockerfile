@@ -21,6 +21,9 @@ FROM eclipse-temurin:17-jre-alpine
 
 RUN addgroup -S spring && adduser -S spring -G spring
 
+# Holds the key that encrypts the integration tokens. Mount a volume here to keep it.
+RUN mkdir -p /app/data && chown spring:spring /app/data
+
 USER spring:spring
 
 WORKDIR /app

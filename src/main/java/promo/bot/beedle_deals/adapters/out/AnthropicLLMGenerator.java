@@ -1,35 +1,50 @@
 package promo.bot.beedle_deals.adapters.out;
 
 import java.text.Normalizer;
+import java.time.Duration;
+import java.util.List;
 import java.util.Locale;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import com.anthropic.client.AnthropicClient;
 import com.anthropic.client.okhttp.AnthropicOkHttpClient;
+import com.anthropic.core.RequestOptions;
+import com.anthropic.errors.AnthropicException;
+import com.anthropic.errors.NotFoundException;
+import com.anthropic.errors.PermissionDeniedException;
+import com.anthropic.errors.UnauthorizedException;
 import com.anthropic.models.messages.Message;
 import com.anthropic.models.messages.MessageCreateParams;
 import com.anthropic.models.messages.OutputConfig;
+import com.anthropic.models.models.ModelInfo;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import lombok.extern.slf4j.Slf4j;
+import promo.bot.beedle_deals.core.domain.AiModel;
 import promo.bot.beedle_deals.core.domain.GeneratedCopy;
-import promo.bot.beedle_deals.core.domain.LLMStatus;
+import promo.bot.beedle_deals.core.domain.IntegrationProvider;
+import promo.bot.beedle_deals.core.domain.IntegrationSettings;
 import promo.bot.beedle_deals.core.domain.ProductModel;
+import promo.bot.beedle_deals.core.exceptions.IntegrationUnavailableException;
 import promo.bot.beedle_deals.core.exceptions.UnprocessableEntityException;
+import promo.bot.beedle_deals.core.ports.IntegrationPort;
 import promo.bot.beedle_deals.core.ports.LLMGeneratorPort;
 
 /**
  * Outbound adapter that implements {@link LLMGeneratorPort} using the Anthropic
  * Messages API.
  */
+@Slf4j
 @Service
-public class AnthropicLLMGenerator implements LLMGeneratorPort {
+public class AnthropicLLMGenerator implements LLMGeneratorPort, IntegrationPort {
   // Matches the VARCHAR(100) size of products.canonical_slug (migration V4).
   private static final int MAX_SLUG_LENGTH = 100;
-  private static final long SLUG_MAX_TOKENS = 100L;
-  private static final long COPY_MAX_TOKENS = 1024L;
+  private static final Duration CHECK_TIMEOUT = Duration.ofSeconds(10);
+  // Well above the size of the answers, because the thinking of the model counts too.
+  private static final long SLUG_MAX_TOKENS = 2048L;
+  private static final long COPY_MAX_TOKENS = 4096L;
 
   private static final String SLUG_SYSTEM_PROMPT = """
       You normalize e-commerce product titles into canonical slugs, so that the same product \
@@ -47,15 +62,76 @@ public class AnthropicLLMGenerator implements LLMGeneratorPort {
       Be enthusiastic but honest: never invent prices, discounts, specs or stock claims. Do not include links.""";
 
   private final ObjectMapper objectMapper = new ObjectMapper();
-  private final String apiKey;
-  private final String model;
-  private volatile AnthropicClient client;
+  private record Connection(AnthropicClient client, String model) {
+  }
 
-  public AnthropicLLMGenerator(
-      @Value("${ANTHROPIC_API_KEY:}") String apiKey,
-      @Value("${ANTHROPIC_MODEL:claude-opus-5-5}") String model) {
-    this.apiKey = apiKey;
-    this.model = model;
+  private volatile Connection connection;
+
+  @Override
+  public IntegrationProvider provider() {
+    return IntegrationProvider.ANTHROPIC;
+  }
+
+  @Override
+  public void connect(IntegrationSettings settings) {
+    AnthropicClient client = AnthropicOkHttpClient.builder().apiKey(settings.token()).build();
+    try {
+      // Free of charge, and checks the key and the model at once.
+      ModelInfo model = client.models().retrieve(settings.model(),
+          RequestOptions.builder().timeout(CHECK_TIMEOUT).build());
+      if (!isSupported(model)) {
+        throw new UnprocessableEntityException("Beedle cannot use the model %s. Choose another one"
+            .formatted(settings.model()));
+      }
+      replace(new Connection(client, settings.model()));
+    } catch (UnauthorizedException | PermissionDeniedException e) {
+      client.close();
+      throw new UnprocessableEntityException("Anthropic refused this key. Copy it again or create another one");
+    } catch (NotFoundException e) {
+      client.close();
+      throw new UnprocessableEntityException("The model %s is not available for this key. Choose another one"
+          .formatted(settings.model()));
+    } catch (AnthropicException e) {
+      log.warn("Could not check the Anthropic key", e);
+      client.close();
+      throw new IntegrationUnavailableException("Could not reach Anthropic. Try again in a moment");
+    } catch (RuntimeException e) {
+      client.close();
+      throw e;
+    }
+  }
+
+  @Override
+  public void disconnect() {
+    replace(null);
+  }
+
+  @Override
+  public List<AiModel> models() {
+    Connection current = connection;
+    if (current == null) {
+      return List.of();
+    }
+    try {
+      return current.client().models().list(RequestOptions.builder().timeout(CHECK_TIMEOUT).build())
+          .autoPager().stream()
+          .filter(AnthropicLLMGenerator::isSupported)
+          .map(model -> new AiModel(model.id(), model.displayName()))
+          .toList();
+    } catch (AnthropicException e) {
+      log.warn("Could not list the Anthropic models", e);
+      throw new IntegrationUnavailableException("Could not list the models of Anthropic. Try again in a moment");
+    }
+  }
+
+  // Every request asks for low effort, which older models refuse.
+  private static boolean isSupported(ModelInfo model) {
+    return model.capabilities().map(capabilities -> capabilities.effort().low().supported()).orElse(true);
+  }
+
+  private synchronized void replace(Connection next) {
+    // The old client is not closed: a deal may still be using it, and its idle resources are released by themselves.
+    connection = next;
   }
 
   @Override
@@ -87,42 +163,30 @@ public class AnthropicLLMGenerator implements LLMGeneratorPort {
     }
   }
 
-  @Override
-  public LLMStatus status() {
-    return new LLMStatus(!apiKey.isBlank(), model);
-  }
-
   private String ask(String systemPrompt, String userPrompt, long maxTokens) {
+    Connection current = connection;
+    if (current == null) {
+      throw new UnprocessableEntityException("The AI is not connected. Check it in the Integrations screen");
+    }
     MessageCreateParams params = MessageCreateParams.builder()
-        .model(this.model)
+        .model(current.model())
         .maxTokens(maxTokens)
         .system(systemPrompt)
         .outputConfig(OutputConfig.builder().effort(OutputConfig.Effort.LOW).build())
         .addUserMessage(userPrompt)
         .build();
 
-    Message response = client().messages().create(params);
+    Message response;
+    try {
+      response = current.client().messages().create(params);
+    } catch (UnauthorizedException e) {
+      throw new UnprocessableEntityException("Anthropic no longer accepts the AI key. Replace it in the Integrations screen");
+    }
     return response.content().stream()
         .flatMap(block -> block.text().stream())
         .map(text -> text.text())
         .reduce("", String::concat)
         .trim();
-  }
-
-  private AnthropicClient client() {
-    AnthropicClient local = this.client;
-    if (local == null) {
-      synchronized (this) {
-        if (this.client == null) {
-          // Falls back to ANTHROPIC_API_KEY / `ant auth login` credentials when no key is configured.
-          this.client = apiKey.isBlank()
-              ? AnthropicOkHttpClient.fromEnv()
-              : AnthropicOkHttpClient.builder().apiKey(apiKey).build();
-        }
-        local = this.client;
-      }
-    }
-    return local;
   }
 
   static String sanitizeSlug(String raw) {

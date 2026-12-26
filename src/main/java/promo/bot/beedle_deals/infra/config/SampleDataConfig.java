@@ -8,7 +8,8 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
-import promo.bot.beedle_deals.core.ports.NotificationServicePort;
+import promo.bot.beedle_deals.core.domain.IntegrationProvider;
+import promo.bot.beedle_deals.core.usecases.IntegrationUseCases;
 
 import java.nio.charset.StandardCharsets;
 import java.time.OffsetDateTime;
@@ -65,9 +66,9 @@ public class SampleDataConfig {
   private static final int DEALS = 30;
 
   @Bean
-  ApplicationRunner sampleData(JdbcTemplate jdbc, TransactionTemplate transaction, NotificationServicePort discord) {
+  ApplicationRunner sampleData(JdbcTemplate jdbc, TransactionTemplate transaction, IntegrationUseCases integrations) {
     return arguments -> {
-      if (discord.status().configured() || !isEmpty(jdbc)) {
+      if (integrations.get(IntegrationProvider.DISCORD).configured() || !isEmpty(jdbc)) {
         return;
       }
       transaction.executeWithoutResult(status -> insert(jdbc));

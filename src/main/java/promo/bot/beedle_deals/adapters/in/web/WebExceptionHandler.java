@@ -13,6 +13,7 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 import promo.bot.beedle_deals.adapters.in.web.dtos.ErrorDTO;
 import promo.bot.beedle_deals.core.exceptions.AlreadyExistsException;
 import promo.bot.beedle_deals.core.exceptions.ConflictException;
+import promo.bot.beedle_deals.core.exceptions.IntegrationUnavailableException;
 import promo.bot.beedle_deals.core.exceptions.InvalidSetupCodeException;
 import promo.bot.beedle_deals.core.exceptions.NotFoundException;
 import promo.bot.beedle_deals.core.exceptions.NotificationDeliveryException;
@@ -59,6 +60,11 @@ public class WebExceptionHandler {
     @ExceptionHandler(UnprocessableEntityException.class)
     public ResponseEntity<ErrorDTO> unprocessableEntity(UnprocessableEntityException e) {
         return ResponseEntity.status(422).body(new ErrorDTO("UNPROCESSABLE_ENTITY", e.getMessage(), OffsetDateTime.now()));
+    }
+
+    @ExceptionHandler(IntegrationUnavailableException.class)
+    public ResponseEntity<ErrorDTO> integrationUnavailable(IntegrationUnavailableException e) {
+        return ResponseEntity.status(503).body(new ErrorDTO("UNAVAILABLE", e.getMessage(), OffsetDateTime.now()));
     }
 
     @ExceptionHandler(NoResourceFoundException.class)
