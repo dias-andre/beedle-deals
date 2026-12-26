@@ -78,6 +78,8 @@ public class DealApplicationTest {
     dealApplication.execute(notificationRequestData);
 
     verify(notificationService).sendNotification(any(), eq(group));
+    verify(notificationRepository).save(argThat(saved -> groupId.equals(saved.getChannelExternalId())
+        && "deals-group".equals(saved.getChannelName())));
   }
 
   @Test

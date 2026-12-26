@@ -10,6 +10,7 @@ public interface GroupRepositoryPort {
     GroupModel saveGroup(GroupModel gp);
     boolean deleteGroup(String externalId);
     Optional<GroupModel> getGroupByExternalId(String externalId);
+    List<GroupModel> listGroups();
     List<GroupModel> listGroupsByCategory(Category category);
     void addGroupCategory(Category category, GroupModel group);
     void removeGroupCategory(Category category, GroupModel group);

@@ -42,6 +42,12 @@ public class GroupRepositoryAdapter implements GroupRepositoryPort {
     }
 
     @Override
+    public List<GroupModel> listGroups() {
+        return entityManager.createQuery("SELECT c FROM GroupModel c ORDER BY c.name, c.externalId", GroupModel.class)
+                .getResultList();
+    }
+
+    @Override
     @SuppressWarnings("unchecked")
     public List<GroupModel> listGroupsByCategory(Category category) {
         return entityManager.createNativeQuery("""

@@ -42,6 +42,20 @@ public class GroupRepositoryAdapterTest {
     }
 
     @Test
+    void shouldDeleteGroupWithCategories() {
+        this.adapter.saveGroup(new GroupModel("games", "123", OffsetDateTime.now(), List.of(Category.GAMES)));
+        assertTrue(this.adapter.deleteGroup("123"));
+        assertTrue(this.adapter.listGroupsByCategory(Category.GAMES).isEmpty());
+    }
+
+    @Test
+    void shouldListGroupsByName() {
+        this.adapter.saveGroup(new GroupModel("tech", "1", OffsetDateTime.now()));
+        this.adapter.saveGroup(new GroupModel("games", "2", OffsetDateTime.now()));
+        assertEquals(List.of("games", "tech"), this.adapter.listGroups().stream().map(GroupModel::getName).toList());
+    }
+
+    @Test
     void shouldGetEmptyGroupFromDb() {
         Optional<GroupModel> gp = this.adapter.getGroupByExternalId("unknown");
         assertFalse(gp.isPresent());

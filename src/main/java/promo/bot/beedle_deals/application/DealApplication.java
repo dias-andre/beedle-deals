@@ -81,6 +81,9 @@ public class DealApplication implements PostDealUseCase {
     payload.setImageUrl(notificationData.getImageUrl());
     payload.setPriceInCents(notificationData.getPriceInCents());
     payload.setDiscountPercent(notificationData.getDiscountPercent());
+    payload.setChannelExternalId(gpFound.getExternalId());
+    payload.setChannelName(gpFound.getName());
+    // Saved first so that a duplicate fails before the post; a failed post rolls the transaction back.
     this.notificationRepository.save(payload);
     this.notificationService.sendNotification(payload, gpFound);
   }

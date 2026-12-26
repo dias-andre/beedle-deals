@@ -10,6 +10,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import promo.bot.beedle_deals.core.usecases.AdminAuthUseCases;
+import promo.bot.beedle_deals.core.usecases.ListNotificationsUseCase;
 import promo.bot.beedle_deals.core.usecases.PostDealUseCase;
 import promo.bot.beedle_deals.infra.config.SecurityConfig;
 
@@ -38,6 +39,9 @@ public class ApiAccessRulesTest {
 
   @MockitoBean
   private PostDealUseCase dealUseCase;
+
+  @MockitoBean
+  private ListNotificationsUseCase history;
 
   @MockitoBean
   private AdminAuthUseCases auth;

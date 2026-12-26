@@ -1,12 +1,15 @@
 package promo.bot.beedle_deals.adapters.out.db;
 
+import java.util.List;
 import java.util.Optional;
 
+import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.stereotype.Repository;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import promo.bot.beedle_deals.core.domain.NotificationModel;
+import promo.bot.beedle_deals.core.exceptions.AlreadyExistsException;
 import promo.bot.beedle_deals.core.ports.NotificationRepositoryPort;
 
 @Repository
@@ -16,7 +19,13 @@ public class NotificationRepositoryAdapter implements NotificationRepositoryPort
 
   @Override
   public NotificationModel save(NotificationModel notification) {
-    entityManager.persist(notification);
+    try {
+      entityManager.persist(notification);
+      // Flush now so that a concurrent duplicate fails here, before anything is posted.
+      entityManager.flush();
+    } catch (ConstraintViolationException e) {
+      throw new AlreadyExistsException("This deal conflicts with one that was just sent");
+    }
     return notification;
   }
 
@@ -56,5 +65,20 @@ public class NotificationRepositoryAdapter implements NotificationRepositoryPort
         .setParameter("price", priceInCents)
         .getSingleResult();
     return total > 0;
+  }
+
+  @Override
+  public List<NotificationModel> findLatest(int offset, int limit) {
+    return entityManager
+        .createQuery("SELECT n FROM NotificationModel n JOIN FETCH n.product ORDER BY n.notifiedAt DESC, n.id DESC",
+            NotificationModel.class)
+        .setFirstResult(offset)
+        .setMaxResults(limit)
+        .getResultList();
+  }
+
+  @Override
+  public long count() {
+    return entityManager.createQuery("SELECT COUNT(n) FROM NotificationModel n", Long.class).getSingleResult();
   }
 }
