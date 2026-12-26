@@ -14,6 +14,7 @@ function describe(failure: unknown) {
 export default function SetupPage() {
   const navigate = useNavigate()
   const [apiKey, setApiKey] = useState('')
+  const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [confirmation, setConfirmation] = useState('')
   const [error, setError] = useState('')
@@ -28,7 +29,7 @@ export default function SetupPage() {
     setError('')
     setSubmitting(true)
     try {
-      await setupAdmin(password, apiKey)
+      await setupAdmin(username, password, apiKey)
       navigate('/login', { replace: true })
     } catch (failure) {
       setError(describe(failure))
@@ -37,7 +38,7 @@ export default function SetupPage() {
   }
 
   return (
-    <AuthCard title="Create admin password">
+    <AuthCard title="Create first user">
       <form className="space-y-4" onSubmit={handleSubmit}>
         <Field
           label="Master API key (required in production)"
@@ -45,6 +46,16 @@ export default function SetupPage() {
           autoComplete="off"
           value={apiKey}
           onChange={(event) => setApiKey(event.target.value)}
+        />
+        <Field
+          label="Username"
+          maxLength={50}
+          pattern="[A-Za-z0-9._\-]+"
+          title="Letters, numbers, dots, hyphens and underscores"
+          autoComplete="username"
+          required
+          value={username}
+          onChange={(event) => setUsername(event.target.value)}
         />
         <Field
           label="Password (at least 8 characters)"
@@ -64,7 +75,7 @@ export default function SetupPage() {
           onChange={(event) => setConfirmation(event.target.value)}
         />
         {error && <p role="alert" className="text-red-600">{error}</p>}
-        <Button disabled={submitting}>Create password</Button>
+        <Button disabled={submitting}>Create user</Button>
       </form>
       <Link className="block text-sm underline" to="/login">
         Back to log in

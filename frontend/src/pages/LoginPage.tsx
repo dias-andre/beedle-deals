@@ -7,6 +7,7 @@ import Field from '../components/Field.tsx'
 
 export default function LoginPage() {
   const navigate = useNavigate()
+  const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -16,7 +17,7 @@ export default function LoginPage() {
     setError('')
     setSubmitting(true)
     try {
-      await login(password)
+      await login(username, password)
       navigate('/send-deal', { replace: true })
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'Login failed')
@@ -27,6 +28,13 @@ export default function LoginPage() {
   return (
     <AuthCard title="Log in">
       <form className="space-y-4" onSubmit={handleSubmit}>
+        <Field
+          label="Username"
+          autoComplete="username"
+          required
+          value={username}
+          onChange={(event) => setUsername(event.target.value)}
+        />
         <Field
           label="Password"
           type="password"
@@ -39,7 +47,7 @@ export default function LoginPage() {
         <Button disabled={submitting}>Log in</Button>
       </form>
       <Link className="block text-sm underline" to="/setup">
-        First access? Create the admin password
+        First access? Create the first user
       </Link>
     </AuthCard>
   )
