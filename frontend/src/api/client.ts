@@ -25,11 +25,10 @@ async function getCsrfToken() {
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE'
   body?: unknown
-  headers?: Record<string, string>
 }
 
-export async function apiRequest(path: string, { method = 'GET', body, headers = {} }: RequestOptions = {}) {
-  const requestHeaders = new Headers(headers)
+export async function apiRequest(path: string, { method = 'GET', body }: RequestOptions = {}) {
+  const requestHeaders = new Headers()
   if (body !== undefined) {
     requestHeaders.set('Content-Type', 'application/json')
   }

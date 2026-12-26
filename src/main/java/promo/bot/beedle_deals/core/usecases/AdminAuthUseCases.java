@@ -7,8 +7,10 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface AdminAuthUseCases {
+    /** The code that {@link #setup} requires. Empty once any user exists. */
+    Optional<String> pendingSetupCode();
     /** Creates the first user. Refused once any user exists. */
-    void setup(String username, String password);
+    void setup(String code, String username, String password);
     Optional<AdminUser> authenticate(String username, String password);
     boolean isSessionValid(UUID userId, int sessionVersion);
     /** Revokes every session of the user; the returned user carries the new session version. */

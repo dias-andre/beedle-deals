@@ -13,6 +13,7 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 import promo.bot.beedle_deals.adapters.in.web.dtos.ErrorDTO;
 import promo.bot.beedle_deals.core.exceptions.AlreadyExistsException;
 import promo.bot.beedle_deals.core.exceptions.ConflictException;
+import promo.bot.beedle_deals.core.exceptions.InvalidSetupCodeException;
 import promo.bot.beedle_deals.core.exceptions.NotFoundException;
 import promo.bot.beedle_deals.core.exceptions.NotificationDeliveryException;
 import promo.bot.beedle_deals.core.exceptions.UnprocessableEntityException;
@@ -35,6 +36,11 @@ public class WebExceptionHandler {
     @ExceptionHandler(NotFoundException.class)
     public ResponseEntity<ErrorDTO> notFound(NotFoundException e) {
         return ResponseEntity.status(404).body(new ErrorDTO("NOT_FOUND", e.getMessage(), OffsetDateTime.now()));
+    }
+
+    @ExceptionHandler(InvalidSetupCodeException.class)
+    public ResponseEntity<ErrorDTO> invalidSetupCode(InvalidSetupCodeException e) {
+        return ResponseEntity.status(401).body(new ErrorDTO("INVALID_SETUP_CODE", e.getMessage(), OffsetDateTime.now()));
     }
 
     // Safety net for concurrent requests that slip past the existence check and hit a unique constraint.

@@ -25,7 +25,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static promo.bot.beedle_deals.adapters.in.web.AdminSessions.admin;
 
 @WebMvcTest(controllers = GroupController.class,
-    properties = { "spring.profiles.active=prod", "MASTER_API_KEY=test-key" })
+    properties = { "spring.profiles.active=prod" })
 @Import(SecurityConfig.class)
 public class GroupControllerTest {
 

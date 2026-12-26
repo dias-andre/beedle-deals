@@ -4,6 +4,7 @@ import jakarta.transaction.Transactional;
 import promo.bot.beedle_deals.core.domain.AdminUser;
 import promo.bot.beedle_deals.core.exceptions.AlreadyExistsException;
 import promo.bot.beedle_deals.core.exceptions.ConflictException;
+import promo.bot.beedle_deals.core.exceptions.InvalidSetupCodeException;
 import promo.bot.beedle_deals.core.exceptions.NotFoundException;
 import promo.bot.beedle_deals.core.exceptions.UnprocessableEntityException;
 import promo.bot.beedle_deals.core.ports.AdminUserRepositoryPort;
@@ -11,7 +12,10 @@ import promo.bot.beedle_deals.core.ports.PasswordHasherPort;
 import promo.bot.beedle_deals.core.usecases.AdminAuthUseCases;
 
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
 import java.time.OffsetDateTime;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -20,23 +24,43 @@ import java.util.UUID;
 public class AdminAuthApplication implements AdminAuthUseCases {
     // BCrypt ignores anything past 72 bytes, so longer passwords are rejected.
     private static final int MAX_PASSWORD_BYTES = 72;
+    private static final int SETUP_CODE_BYTES = 16;
 
     private final AdminUserRepositoryPort repository;
     private final PasswordHasherPort hasher;
     // Checked when the username is unknown, so that response times do not reveal which users exist.
     private final String unknownUserHash;
+    // Only in memory: a restart replaces it.
+    private final String setupCode;
 
     public AdminAuthApplication(AdminUserRepositoryPort repository, PasswordHasherPort hasher) {
         this.repository = repository;
         this.hasher = hasher;
         this.unknownUserHash = hasher.hash(UUID.randomUUID().toString());
+        byte[] code = new byte[SETUP_CODE_BYTES];
+        new SecureRandom().nextBytes(code);
+        this.setupCode = HexFormat.of().formatHex(code);
+    }
+
+    String setupCode() {
+        return setupCode;
     }
 
     @Override
     @Transactional
-    public void setup(String username, String password) {
+    public Optional<String> pendingSetupCode() {
+        return repository.findAll().isEmpty() ? Optional.of(setupCode) : Optional.empty();
+    }
+
+    @Override
+    @Transactional
+    public void setup(String code, String username, String password) {
         if (!repository.findAll().isEmpty()) {
             throw new AlreadyExistsException("Admin user already configured");
+        }
+        // Compared in constant time, so that response times do not reveal parts of it.
+        if (!MessageDigest.isEqual(setupCode.getBytes(StandardCharsets.UTF_8), code.getBytes(StandardCharsets.UTF_8))) {
+            throw new InvalidSetupCodeException();
         }
         createUser(username, password);
     }

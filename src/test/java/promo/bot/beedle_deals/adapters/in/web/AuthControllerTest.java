@@ -13,6 +13,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import promo.bot.beedle_deals.core.domain.AdminUser;
 import promo.bot.beedle_deals.core.exceptions.AlreadyExistsException;
+import promo.bot.beedle_deals.core.exceptions.InvalidSetupCodeException;
 import promo.bot.beedle_deals.core.exceptions.UnprocessableEntityException;
 import promo.bot.beedle_deals.core.usecases.AdminAuthUseCases;
 import promo.bot.beedle_deals.core.usecases.ApiKeyUseCases;
@@ -54,7 +55,7 @@ public class AuthControllerTest {
   private MockHttpServletRequestBuilder passwordRequest(String route, String password) {
     return post("/api/v1/auth/" + route)
         .contentType(MediaType.APPLICATION_JSON)
-        .content(objectMapper.writeValueAsString(Map.of("username", "andre", "password", password)));
+        .content(objectMapper.writeValueAsString(Map.of("code", "setup-code", "username", "andre", "password", password)));
   }
 
   private MockHttpSession login(MockHttpSession session) throws Exception {
@@ -76,10 +77,19 @@ public class AuthControllerTest {
 
   @Test
   void shouldReturn409WhenAdminAlreadyExists() throws Exception {
-    doThrow(new AlreadyExistsException("configured")).when(auth).setup("andre", "correct-password");
+    doThrow(new AlreadyExistsException("configured")).when(auth).setup("setup-code", "andre", "correct-password");
 
     mockMvc.perform(passwordRequest("setup", "correct-password").with(csrf()))
         .andExpect(status().isConflict());
+  }
+
+  @Test
+  void shouldReturn401WhenSetupCodeIsWrong() throws Exception {
+    doThrow(new InvalidSetupCodeException()).when(auth).setup("setup-code", "andre", "correct-password");
+
+    mockMvc.perform(passwordRequest("setup", "correct-password").with(csrf()))
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.code").value("INVALID_SETUP_CODE"));
   }
 
   @Test

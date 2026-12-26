@@ -5,9 +5,8 @@ export interface CurrentUser {
   username: string
 }
 
-export async function setupAdmin(username: string, password: string, apiKey: string) {
-  const headers: Record<string, string> = apiKey ? { 'X-API-KEY': apiKey } : {}
-  await apiRequest('/auth/setup', { method: 'POST', body: { username, password }, headers })
+export async function setupAdmin(code: string, username: string, password: string) {
+  await apiRequest('/auth/setup', { method: 'POST', body: { code, username, password } })
 }
 
 export async function login(username: string, password: string) {

@@ -1,20 +1,16 @@
 import { useState, type SubmitEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { setupAdmin } from '../api/auth.ts'
-import { ApiError, errorMessage } from '../api/client.ts'
+import { login, setupAdmin } from '../api/auth.ts'
+import { errorMessage } from '../api/client.ts'
 import AuthCard from '../components/AuthCard.tsx'
 import Button from '../components/Button.tsx'
 import Field from '../components/Field.tsx'
 import { ErrorMessage } from '../components/Message.tsx'
 
-function describe(failure: unknown) {
-  if (failure instanceof ApiError && failure.status === 401) return 'Invalid API key'
-  return errorMessage(failure)
-}
-
 export default function SetupPage() {
   const navigate = useNavigate()
-  const [apiKey, setApiKey] = useState('')
+  // The link in the server log brings the code after the #.
+  const [code, setCode] = useState(() => window.location.hash.slice(1))
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [confirmation, setConfirmation] = useState('')
@@ -30,10 +26,11 @@ export default function SetupPage() {
     setError('')
     setSubmitting(true)
     try {
-      await setupAdmin(username, password, apiKey)
-      navigate('/login', { replace: true })
+      await setupAdmin(code, username, password)
+      await login(username, password)
+      navigate('/getting-started', { replace: true })
     } catch (failure) {
-      setError(describe(failure))
+      setError(errorMessage(failure))
       setSubmitting(false)
     }
   }
@@ -42,12 +39,12 @@ export default function SetupPage() {
     <AuthCard title="Create first user">
       <form className="space-y-5" onSubmit={handleSubmit}>
         <Field
-          label="Master API key"
-          hint="The MASTER_API_KEY of the server. Not needed in development."
-          type="password"
+          label="Setup code"
+          hint="Shown in the server log when it starts. If you opened the link from the log, it is already filled in."
           autoComplete="off"
-          value={apiKey}
-          onChange={(event) => setApiKey(event.target.value)}
+          required
+          value={code}
+          onChange={(event) => setCode(event.target.value)}
         />
         <Field
           label="Username"

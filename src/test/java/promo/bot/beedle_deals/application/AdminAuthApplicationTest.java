@@ -11,6 +11,7 @@ import promo.bot.beedle_deals.adapters.out.db.AdminUserRepositoryAdapter;
 import promo.bot.beedle_deals.core.domain.AdminUser;
 import promo.bot.beedle_deals.core.exceptions.AlreadyExistsException;
 import promo.bot.beedle_deals.core.exceptions.ConflictException;
+import promo.bot.beedle_deals.core.exceptions.InvalidSetupCodeException;
 import promo.bot.beedle_deals.core.exceptions.NotFoundException;
 import promo.bot.beedle_deals.core.exceptions.UnprocessableEntityException;
 
@@ -33,9 +34,13 @@ public class AdminAuthApplicationTest {
         application = new AdminAuthApplication(repository, new BCryptPasswordHasher());
     }
 
+    private void setup(String username, String password) {
+        application.setup(application.setupCode(), username, password);
+    }
+
     @Test
     void shouldStoreHashAndAuthenticateIgnoringUsernameCase() {
-        application.setup("Andre", "correct-password");
+        setup("Andre", "correct-password");
 
         AdminUser user = application.authenticate("ANDRE", "correct-password").orElseThrow();
         assertEquals("andre", user.getUsername());
@@ -44,7 +49,7 @@ public class AdminAuthApplicationTest {
 
     @Test
     void shouldNotAuthenticateWithWrongPasswordOrUnknownUser() {
-        application.setup("andre", "correct-password");
+        setup("andre", "correct-password");
 
         assertTrue(application.authenticate("andre", "wrong-password").isEmpty());
         assertTrue(application.authenticate("unknown", "correct-password").isEmpty());
@@ -52,8 +57,20 @@ public class AdminAuthApplicationTest {
 
     @Test
     void shouldRefuseSecondSetup() {
-        application.setup("andre", "correct-password");
-        assertThrows(AlreadyExistsException.class, () -> application.setup("other", "another-password"));
+        setup("andre", "correct-password");
+        assertThrows(AlreadyExistsException.class, () -> setup("other", "another-password"));
+    }
+
+    @Test
+    void shouldRequireSetupCodeUntilFirstUserExists() {
+        String code = application.pendingSetupCode().orElseThrow();
+        assertThrows(InvalidSetupCodeException.class, () -> application.setup("wrong", "andre", "correct-password"));
+
+        setup("andre", "correct-password");
+
+        assertTrue(application.pendingSetupCode().isEmpty());
+        assertThrows(AlreadyExistsException.class, () -> application.setup(code, "other", "another-password"));
+        assertNotEquals(code, new AdminAuthApplication(repository, new BCryptPasswordHasher()).setupCode());
     }
 
     @Test
@@ -64,7 +81,7 @@ public class AdminAuthApplicationTest {
 
     @Test
     void shouldRefusePasswordLongerThanBCryptLimit() {
-        assertThrows(UnprocessableEntityException.class, () -> application.setup("andre", "a".repeat(73)));
+        assertThrows(UnprocessableEntityException.class, () -> setup("andre", "a".repeat(73)));
     }
 
     @Test

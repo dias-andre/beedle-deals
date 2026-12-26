@@ -1,7 +1,6 @@
 package promo.bot.beedle_deals.infra.config;
 
 import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
@@ -37,8 +36,6 @@ import promo.bot.beedle_deals.adapters.in.web.SessionRevocationFilter;
 import promo.bot.beedle_deals.core.usecases.AdminAuthUseCases;
 import promo.bot.beedle_deals.core.usecases.ApiKeyUseCases;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.util.List;
 
 /**
@@ -49,21 +46,15 @@ import java.util.List;
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
-    private static final String API_KEY_HEADER = "X-API-KEY";
     private static final String SETUP = "/api/v1/auth/setup";
     private static final String LOGIN = "/api/v1/auth/login";
     private static final String NOTIFICATIONS = "/api/v1/notifications";
     private static final String GROUPS = "/api/v1/groups";
 
     private final boolean apiKeyRequired;
-    private final byte[] apiKey;
 
-    public SecurityConfig(Environment environment, @Value("${MASTER_API_KEY:}") String apiKey) {
+    public SecurityConfig(Environment environment) {
         this.apiKeyRequired = environment.acceptsProfiles(Profiles.of("prod"));
-        if (apiKeyRequired && apiKey.isBlank()) {
-            throw new IllegalStateException("MASTER_API_KEY is required in the prod profile");
-        }
-        this.apiKey = apiKey.getBytes(StandardCharsets.UTF_8);
     }
 
     @Bean
@@ -72,13 +63,11 @@ public class SecurityConfig {
         AuthorizationManager<RequestAuthorizationContext> adminOrApiKey = (authentication, context) ->
                 new AuthorizationDecision(!apiKeyRequired || isAdmin(authentication.get())
                         || isApiKey(authentication.get()));
-        AuthorizationManager<RequestAuthorizationContext> masterKeyOnly = (authentication, context) ->
-                new AuthorizationDecision(!apiKeyRequired || hasMasterKey(context.getRequest()));
 
         return http
                 .authorizeHttpRequests(requests -> requests
-                        .requestMatchers(HttpMethod.POST, SETUP).access(masterKeyOnly)
-                        .requestMatchers(HttpMethod.POST, LOGIN).permitAll()
+                        // Setup checks the code of the server log by itself.
+                        .requestMatchers(HttpMethod.POST, SETUP, LOGIN).permitAll()
                         // All that an external system can do; everything else is for panel users.
                         .requestMatchers(HttpMethod.POST, NOTIFICATIONS).access(adminOrApiKey)
                         .requestMatchers(HttpMethod.GET, GROUPS).access(adminOrApiKey)
@@ -141,11 +130,6 @@ public class SecurityConfig {
         }
         return isApiKey(SecurityContextHolder.getContext().getAuthentication())
                 || (!apiKeyRequired && request.getSession(false) == null);
-    }
-
-    private boolean hasMasterKey(HttpServletRequest request) {
-        String provided = request.getHeader(API_KEY_HEADER);
-        return provided != null && MessageDigest.isEqual(apiKey, provided.getBytes(StandardCharsets.UTF_8));
     }
 
     private static boolean isAuthRoute(HttpServletRequest request) {

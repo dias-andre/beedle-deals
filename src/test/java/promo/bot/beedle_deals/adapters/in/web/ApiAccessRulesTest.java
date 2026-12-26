@@ -41,7 +41,7 @@ import static promo.bot.beedle_deals.adapters.in.web.AdminSessions.admin;
 
 @WebMvcTest(controllers = { NotificationController.class, AuthController.class, UserController.class, StatusController.class,
     GroupController.class, ApiKeyController.class },
-    properties = { "spring.profiles.active=prod", "MASTER_API_KEY=test-key" })
+    properties = { "spring.profiles.active=prod" })
 @Import(SecurityConfig.class)
 public class ApiAccessRulesTest {
 
@@ -87,7 +87,7 @@ public class ApiAccessRulesTest {
 
   private MockHttpServletRequestBuilder setup() {
     return post("/api/v1/auth/setup").contentType(MediaType.APPLICATION_JSON)
-        .content("{\"username\": \"andre\", \"password\": \"correct-password\"}");
+        .content("{\"code\": \"setup-code\", \"username\": \"andre\", \"password\": \"correct-password\"}");
   }
 
   @Test
@@ -103,7 +103,6 @@ public class ApiAccessRulesTest {
   void shouldReturn401WhenApiKeyIsMissingOrWrong() throws Exception {
     mockMvc.perform(notification()).andExpect(status().isUnauthorized());
     mockMvc.perform(notification().header("X-API-KEY", "wrong")).andExpect(status().isUnauthorized());
-    mockMvc.perform(notification().header("X-API-KEY", "test-key")).andExpect(status().isUnauthorized());
   }
 
   @Test
@@ -149,9 +148,9 @@ public class ApiAccessRulesTest {
   }
 
   @Test
-  void shouldRequireApiKeyAndCsrfTokenOnSetup() throws Exception {
-    mockMvc.perform(setup().with(csrf())).andExpect(status().isUnauthorized());
-    mockMvc.perform(setup().header("X-API-KEY", "test-key")).andExpect(status().isForbidden());
-    mockMvc.perform(setup().header("X-API-KEY", "test-key").with(csrf())).andExpect(status().isCreated());
+  void shouldRequireCsrfTokenOnSetup() throws Exception {
+    mockMvc.perform(setup()).andExpect(status().isForbidden());
+    mockMvc.perform(setup().header("X-API-KEY", API_KEY)).andExpect(status().isForbidden());
+    mockMvc.perform(setup().with(csrf())).andExpect(status().isCreated());
   }
 }

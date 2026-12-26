@@ -18,4 +18,8 @@ fi
 set -a
 . ./.env
 set +a
+# The link shown on the first access must open the panel, which in this mode is served by Vite.
+if [ "$1" = "dev" ]; then
+  export PANEL_URL="${PANEL_URL:-http://localhost:5173}"
+fi
 ./mvnw spring-boot:run

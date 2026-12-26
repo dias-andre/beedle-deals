@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.*;
 import promo.bot.beedle_deals.adapters.in.web.dtos.ChangePasswordDTO;
 import promo.bot.beedle_deals.adapters.in.web.dtos.ErrorDTO;
 import promo.bot.beedle_deals.adapters.in.web.dtos.LoginDTO;
-import promo.bot.beedle_deals.adapters.in.web.dtos.NewUserDTO;
+import promo.bot.beedle_deals.adapters.in.web.dtos.SetupDTO;
 import promo.bot.beedle_deals.core.domain.AdminUser;
 import promo.bot.beedle_deals.core.usecases.AdminAuthUseCases;
 
@@ -43,8 +43,8 @@ public class AuthController {
     }
 
     @PostMapping("/setup")
-    public ResponseEntity<Void> setup(@Valid @RequestBody NewUserDTO dto) {
-        auth.setup(dto.username(), dto.password());
+    public ResponseEntity<Void> setup(@Valid @RequestBody SetupDTO dto) {
+        auth.setup(dto.code().strip(), dto.username(), dto.password());
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
