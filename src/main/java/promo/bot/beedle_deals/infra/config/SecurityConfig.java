@@ -29,8 +29,11 @@ import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfAuthenticationStrategy;
 import org.springframework.security.web.csrf.CsrfException;
+import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.csrf.CsrfLogoutHandler;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
+import promo.bot.beedle_deals.adapters.in.web.SessionRevocationFilter;
+import promo.bot.beedle_deals.core.usecases.AdminAuthUseCases;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -61,7 +64,7 @@ public class SecurityConfig {
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, SecurityContextRepository contextRepository,
-            CsrfTokenRepository csrfTokenRepository) throws Exception {
+            CsrfTokenRepository csrfTokenRepository, AdminAuthUseCases auth) throws Exception {
         AuthorizationManager<RequestAuthorizationContext> adminOrApiKey = (authentication, context) ->
                 new AuthorizationDecision(!apiKeyRequired || hasValidApiKey(context.getRequest())
                         || isAdmin(authentication.get()));
@@ -73,12 +76,16 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, SETUP).access(apiKeyOnly)
                         .requestMatchers(HttpMethod.POST, LOGIN).permitAll()
                         .requestMatchers("/api/v1/auth/**").hasRole("ADMIN")
+                        // Session only: an API key must not be able to manage panel users.
+                        .requestMatchers("/api/v1/users/**").hasRole("ADMIN")
                         .requestMatchers("/api/**").access(adminOrApiKey)
                         .anyRequest().permitAll())
                 .csrf(csrf -> csrf
                         .spa()
                         .csrfTokenRepository(csrfTokenRepository)
                         .ignoringRequestMatchers(this::isMachineRequest))
+                // Before the CSRF check, so that a revoked session gets a 401 and not a 403.
+                .addFilterBefore(new SessionRevocationFilter(auth), CsrfFilter.class)
                 .securityContext(context -> context.securityContextRepository(contextRepository))
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))

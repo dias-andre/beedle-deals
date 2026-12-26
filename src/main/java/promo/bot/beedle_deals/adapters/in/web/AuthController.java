@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -14,19 +15,20 @@ import org.springframework.security.web.authentication.logout.LogoutHandler;
 import org.springframework.security.web.authentication.session.SessionAuthenticationStrategy;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.web.bind.annotation.*;
+import promo.bot.beedle_deals.adapters.in.web.dtos.ChangePasswordDTO;
 import promo.bot.beedle_deals.adapters.in.web.dtos.ErrorDTO;
 import promo.bot.beedle_deals.adapters.in.web.dtos.LoginDTO;
-import promo.bot.beedle_deals.adapters.in.web.dtos.SetupDTO;
+import promo.bot.beedle_deals.adapters.in.web.dtos.NewUserDTO;
+import promo.bot.beedle_deals.core.domain.AdminUser;
 import promo.bot.beedle_deals.core.usecases.AdminAuthUseCases;
 
 import java.time.OffsetDateTime;
 import java.util.Map;
+import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/v1/auth")
 public class AuthController {
-    private static final String ADMIN = "admin";
-
     private final AdminAuthUseCases auth;
     private final SecurityContextRepository contextRepository;
     private final SessionAuthenticationStrategy sessionStrategy;
@@ -41,29 +43,30 @@ public class AuthController {
     }
 
     @PostMapping("/setup")
-    public ResponseEntity<Void> setup(@Valid @RequestBody SetupDTO dto) {
-        auth.setup(dto.password());
+    public ResponseEntity<Void> setup(@Valid @RequestBody NewUserDTO dto) {
+        auth.setup(dto.username(), dto.password());
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@Valid @RequestBody LoginDTO dto, HttpServletRequest request,
             HttpServletResponse response) {
-        if (!auth.verifyPassword(dto.password())) {
+        Optional<AdminUser> user = auth.authenticate(dto.username(), dto.password());
+        if (user.isEmpty()) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(new ErrorDTO("INVALID_CREDENTIALS", "Invalid password", OffsetDateTime.now()));
+                    .body(new ErrorDTO("INVALID_CREDENTIALS", "Invalid username or password", OffsetDateTime.now()));
         }
+        startSession(user.get(), request, response);
+        return ResponseEntity.noContent().build();
+    }
 
-        Authentication authentication = UsernamePasswordAuthenticationToken.authenticated(
-                ADMIN, null, AuthorityUtils.createAuthorityList("ROLE_ADMIN"));
-        // Renews the session id and the CSRF token before the session gains privileges.
-        sessionStrategy.onAuthentication(authentication, request, response);
-
-        SecurityContext context = SecurityContextHolder.createEmptyContext();
-        context.setAuthentication(authentication);
-        SecurityContextHolder.setContext(context);
-        contextRepository.saveContext(context, request, response);
-
+    @PutMapping("/password")
+    public ResponseEntity<Void> changePassword(@Valid @RequestBody ChangePasswordDTO dto,
+            @AuthenticationPrincipal AdminPrincipal principal, HttpServletRequest request,
+            HttpServletResponse response) {
+        AdminUser user = auth.changePassword(principal.id(), dto.currentPassword(), dto.newPassword());
+        // Every session was revoked, this one included.
+        startSession(user, request, response);
         return ResponseEntity.noContent().build();
     }
 
@@ -75,7 +78,19 @@ public class AuthController {
     }
 
     @GetMapping("/me")
-    public Map<String, String> me(Authentication authentication) {
-        return Map.of("username", authentication.getName());
+    public Map<String, Object> me(@AuthenticationPrincipal AdminPrincipal principal) {
+        return Map.of("id", principal.id(), "username", principal.username());
+    }
+
+    private void startSession(AdminUser user, HttpServletRequest request, HttpServletResponse response) {
+        Authentication authentication = UsernamePasswordAuthenticationToken.authenticated(
+                AdminPrincipal.of(user), null, AuthorityUtils.createAuthorityList("ROLE_ADMIN"));
+        // Renews the session id and the CSRF token before the session gains privileges.
+        sessionStrategy.onAuthentication(authentication, request, response);
+
+        SecurityContext context = SecurityContextHolder.createEmptyContext();
+        context.setAuthentication(authentication);
+        SecurityContextHolder.setContext(context);
+        contextRepository.saveContext(context, request, response);
     }
 }

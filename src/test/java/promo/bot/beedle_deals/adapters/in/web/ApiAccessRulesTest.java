@@ -1,5 +1,6 @@
 package promo.bot.beedle_deals.adapters.in.web;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -12,12 +13,16 @@ import promo.bot.beedle_deals.core.usecases.AdminAuthUseCases;
 import promo.bot.beedle_deals.core.usecases.PostDealUseCase;
 import promo.bot.beedle_deals.infra.config.SecurityConfig;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static promo.bot.beedle_deals.adapters.in.web.AdminSessions.admin;
 
-@WebMvcTest(controllers = { NotificationController.class, AuthController.class },
+@WebMvcTest(controllers = { NotificationController.class, AuthController.class, UserController.class },
     properties = { "spring.profiles.active=prod", "MASTER_API_KEY=test-key" })
 @Import(SecurityConfig.class)
 public class ApiAccessRulesTest {
@@ -37,13 +42,18 @@ public class ApiAccessRulesTest {
   @MockitoBean
   private AdminAuthUseCases auth;
 
+  @BeforeEach
+  void setUp() {
+    when(auth.isSessionValid(any(), anyInt())).thenReturn(true);
+  }
+
   private MockHttpServletRequestBuilder notification() {
     return post("/api/v1/notifications").contentType(MediaType.APPLICATION_JSON).content(BODY);
   }
 
   private MockHttpServletRequestBuilder setup() {
     return post("/api/v1/auth/setup").contentType(MediaType.APPLICATION_JSON)
-        .content("{\"password\": \"correct-password\"}");
+        .content("{\"username\": \"andre\", \"password\": \"correct-password\"}");
   }
 
   @Test
@@ -60,14 +70,28 @@ public class ApiAccessRulesTest {
 
   @Test
   void shouldAcceptAdminSessionWithCsrfToken() throws Exception {
-    mockMvc.perform(notification().with(user("admin").roles("ADMIN")).with(csrf()))
+    mockMvc.perform(notification().with(admin()).with(csrf()))
         .andExpect(status().isOk());
   }
 
   @Test
   void shouldReturn403WhenAdminSessionHasNoCsrfToken() throws Exception {
-    mockMvc.perform(notification().with(user("admin").roles("ADMIN")))
+    mockMvc.perform(notification().with(admin()))
         .andExpect(status().isForbidden());
+  }
+
+  @Test
+  void shouldReturn401WhenSessionWasRevoked() throws Exception {
+    when(auth.isSessionValid(any(), anyInt())).thenReturn(false);
+
+    mockMvc.perform(notification().with(admin()).with(csrf())).andExpect(status().isUnauthorized());
+    mockMvc.perform(get("/api/v1/users").with(admin())).andExpect(status().isUnauthorized());
+  }
+
+  @Test
+  void shouldNotAcceptApiKeyOnUserRoutes() throws Exception {
+    mockMvc.perform(get("/api/v1/users").header("X-API-KEY", "test-key")).andExpect(status().isUnauthorized());
+    mockMvc.perform(get("/api/v1/users").with(admin())).andExpect(status().isOk());
   }
 
   @Test

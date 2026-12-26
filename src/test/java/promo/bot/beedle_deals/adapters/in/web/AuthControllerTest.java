@@ -11,24 +11,32 @@ import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import promo.bot.beedle_deals.core.domain.AdminUser;
 import promo.bot.beedle_deals.core.exceptions.AlreadyExistsException;
+import promo.bot.beedle_deals.core.exceptions.UnprocessableEntityException;
 import promo.bot.beedle_deals.core.usecases.AdminAuthUseCases;
 import promo.bot.beedle_deals.infra.config.SecurityConfig;
 
 import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(controllers = AuthController.class, properties = { "spring.profiles.active=test" })
 @Import(SecurityConfig.class)
 public class AuthControllerTest {
+
+  private static final UUID USER_ID = UUID.randomUUID();
 
   @Autowired
   private MockMvc mockMvc;
@@ -42,11 +50,15 @@ public class AuthControllerTest {
   private MockHttpServletRequestBuilder passwordRequest(String route, String password) {
     return post("/api/v1/auth/" + route)
         .contentType(MediaType.APPLICATION_JSON)
-        .content(objectMapper.writeValueAsString(Map.of("password", password)));
+        .content(objectMapper.writeValueAsString(Map.of("username", "andre", "password", password)));
   }
 
   private MockHttpSession login(MockHttpSession session) throws Exception {
-    when(auth.verifyPassword("correct-password")).thenReturn(true);
+    AdminUser user = mock(AdminUser.class);
+    when(user.getId()).thenReturn(USER_ID);
+    when(user.getUsername()).thenReturn("andre");
+    when(auth.authenticate("andre", "correct-password")).thenReturn(Optional.of(user));
+    when(auth.isSessionValid(USER_ID, 0)).thenReturn(true);
     return (MockHttpSession) mockMvc.perform(passwordRequest("login", "correct-password").session(session).with(csrf()))
         .andExpect(status().isNoContent())
         .andReturn().getRequest().getSession(false);
@@ -60,7 +72,7 @@ public class AuthControllerTest {
 
   @Test
   void shouldReturn409WhenAdminAlreadyExists() throws Exception {
-    doThrow(new AlreadyExistsException("configured")).when(auth).setup("correct-password");
+    doThrow(new AlreadyExistsException("configured")).when(auth).setup("andre", "correct-password");
 
     mockMvc.perform(passwordRequest("setup", "correct-password").with(csrf()))
         .andExpect(status().isConflict());
@@ -82,7 +94,8 @@ public class AuthControllerTest {
     assertNotEquals(previousId, session.getId());
     mockMvc.perform(get("/api/v1/auth/me").session(session))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.username").value("admin"));
+        .andExpect(jsonPath("$.username").value("andre"))
+        .andExpect(jsonPath("$.id").value(USER_ID.toString()));
   }
 
   @Test
@@ -105,6 +118,40 @@ public class AuthControllerTest {
     mockMvc.perform(get("/api/v1/auth/me"))
         .andExpect(status().isUnauthorized())
         .andExpect(cookie().exists("XSRF-TOKEN"));
+  }
+
+  private MockHttpServletRequestBuilder changePassword(MockHttpSession session) {
+    return put("/api/v1/auth/password").session(session).with(csrf())
+        .contentType(MediaType.APPLICATION_JSON)
+        .content("{\"currentPassword\": \"correct-password\", \"newPassword\": \"another-password\"}");
+  }
+
+  @Test
+  void shouldKeepOnlyCurrentSessionAfterPasswordChange() throws Exception {
+    MockHttpSession current = login(new MockHttpSession());
+    MockHttpSession other = login(new MockHttpSession());
+    AdminUser changed = mock(AdminUser.class);
+    when(changed.getId()).thenReturn(USER_ID);
+    when(changed.getUsername()).thenReturn("andre");
+    when(changed.getSessionVersion()).thenReturn(1);
+    when(auth.changePassword(USER_ID, "correct-password", "another-password")).thenReturn(changed);
+
+    mockMvc.perform(changePassword(current)).andExpect(status().isNoContent());
+    when(auth.isSessionValid(USER_ID, 0)).thenReturn(false);
+    when(auth.isSessionValid(USER_ID, 1)).thenReturn(true);
+
+    mockMvc.perform(get("/api/v1/auth/me").session(current)).andExpect(status().isOk());
+    mockMvc.perform(get("/api/v1/auth/me").session(other)).andExpect(status().isUnauthorized());
+    assertTrue(other.isInvalid());
+  }
+
+  @Test
+  void shouldReturn422WhenCurrentPasswordIsWrong() throws Exception {
+    MockHttpSession session = login(new MockHttpSession());
+    when(auth.changePassword(USER_ID, "correct-password", "another-password"))
+        .thenThrow(new UnprocessableEntityException("wrong"));
+
+    mockMvc.perform(changePassword(session)).andExpect(status().isUnprocessableContent());
   }
 
   @Test

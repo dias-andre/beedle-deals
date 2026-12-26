@@ -11,6 +11,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import promo.bot.beedle_deals.core.exceptions.AlreadyExistsException;
 import promo.bot.beedle_deals.core.exceptions.NotificationDeliveryException;
 import promo.bot.beedle_deals.core.exceptions.UnprocessableEntityException;
+import promo.bot.beedle_deals.core.usecases.AdminAuthUseCases;
 import promo.bot.beedle_deals.core.usecases.PostDealUseCase;
 import promo.bot.beedle_deals.infra.config.SecurityConfig;
 
@@ -33,6 +34,10 @@ public class NotificationControllerTest {
 
   @MockitoBean
   private PostDealUseCase dealUseCase;
+
+  // Required by SecurityConfig.
+  @MockitoBean
+  private AdminAuthUseCases auth;
 
   @Test
   void shouldReturn200WhenNotificationIsSent() throws Exception {

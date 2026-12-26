@@ -9,6 +9,7 @@ import promo.bot.beedle_deals.core.domain.AdminUser;
 import promo.bot.beedle_deals.core.exceptions.AlreadyExistsException;
 
 import java.time.OffsetDateTime;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -21,16 +22,27 @@ public class AdminUserRepositoryAdapterTest {
     private AdminUserRepositoryAdapter adapter;
 
     @Test
-    void shouldSaveAndFindAdmin() {
-        assertTrue(adapter.find().isEmpty());
-        adapter.save(new AdminUser("hash", OffsetDateTime.now()));
-        assertEquals("hash", adapter.find().orElseThrow().getPasswordHash());
+    void shouldSaveAndFindUser() {
+        assertTrue(adapter.findAll().isEmpty());
+        AdminUser saved = adapter.save(new AdminUser("andre", "hash", OffsetDateTime.now()));
+
+        assertEquals("hash", adapter.findById(saved.getId()).orElseThrow().getPasswordHash());
+        assertTrue(adapter.findByUsername("andre").isPresent());
+        assertTrue(adapter.findByUsername("unknown").isEmpty());
     }
 
     @Test
-    void shouldRejectSecondAdmin() {
-        adapter.save(new AdminUser("first", OffsetDateTime.now()));
+    void shouldListUsersByUsername() {
+        adapter.save(new AdminUser("zoe", "hash", OffsetDateTime.now()));
+        adapter.save(new AdminUser("andre", "hash", OffsetDateTime.now()));
+
+        assertEquals(List.of("andre", "zoe"), adapter.findAll().stream().map(AdminUser::getUsername).toList());
+    }
+
+    @Test
+    void shouldRejectTakenUsername() {
+        adapter.save(new AdminUser("andre", "first", OffsetDateTime.now()));
         assertThrows(AlreadyExistsException.class,
-                () -> adapter.save(new AdminUser("second", OffsetDateTime.now())));
+                () -> adapter.save(new AdminUser("andre", "second", OffsetDateTime.now())));
     }
 }
