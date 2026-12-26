@@ -1,14 +1,15 @@
 import { useState, type SubmitEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { setupAdmin } from '../api/auth.ts'
-import { ApiError } from '../api/client.ts'
+import { ApiError, errorMessage } from '../api/client.ts'
 import AuthCard from '../components/AuthCard.tsx'
 import Button from '../components/Button.tsx'
 import Field from '../components/Field.tsx'
+import { ErrorMessage } from '../components/Message.tsx'
 
 function describe(failure: unknown) {
   if (failure instanceof ApiError && failure.status === 401) return 'Invalid API key'
-  return failure instanceof Error ? failure.message : 'Setup failed'
+  return errorMessage(failure)
 }
 
 export default function SetupPage() {
@@ -39,9 +40,10 @@ export default function SetupPage() {
 
   return (
     <AuthCard title="Create first user">
-      <form className="space-y-4" onSubmit={handleSubmit}>
+      <form className="space-y-5" onSubmit={handleSubmit}>
         <Field
-          label="Master API key (required in production)"
+          label="Master API key"
+          hint="The MASTER_API_KEY of the server. Not needed in development."
           type="password"
           autoComplete="off"
           value={apiKey}
@@ -58,7 +60,8 @@ export default function SetupPage() {
           onChange={(event) => setUsername(event.target.value)}
         />
         <Field
-          label="Password (at least 8 characters)"
+          label="Password"
+          hint="At least 8 characters."
           type="password"
           autoComplete="new-password"
           minLength={8}
@@ -74,10 +77,10 @@ export default function SetupPage() {
           value={confirmation}
           onChange={(event) => setConfirmation(event.target.value)}
         />
-        {error && <p role="alert" className="text-red-600">{error}</p>}
-        <Button disabled={submitting}>Create user</Button>
+        {error && <ErrorMessage>{error}</ErrorMessage>}
+        <Button className="w-full" disabled={submitting}>Create user</Button>
       </form>
-      <Link className="block text-sm underline" to="/login">
+      <Link className="block text-beetle underline underline-offset-4" to="/login">
         Back to log in
       </Link>
     </AuthCard>

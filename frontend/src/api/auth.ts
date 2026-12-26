@@ -1,4 +1,9 @@
-import { apiRequest } from './client.ts'
+import { apiGet, apiRequest } from './client.ts'
+
+export interface CurrentUser {
+  id: string
+  username: string
+}
 
 export async function setupAdmin(username: string, password: string, apiKey: string) {
   const headers: Record<string, string> = apiKey ? { 'X-API-KEY': apiKey } : {}
@@ -13,6 +18,10 @@ export async function logout() {
   await apiRequest('/auth/logout', { method: 'POST' })
 }
 
-export async function getCurrentUser() {
-  await apiRequest('/auth/me')
+export function getCurrentUser() {
+  return apiGet<CurrentUser>('/auth/me')
+}
+
+export async function changePassword(currentPassword: string, newPassword: string) {
+  await apiRequest('/auth/password', { method: 'PUT', body: { currentPassword, newPassword } })
 }

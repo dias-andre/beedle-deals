@@ -3,8 +3,11 @@ import Layout from '../components/Layout.tsx'
 import ChannelsPage from '../pages/ChannelsPage.tsx'
 import HistoryPage from '../pages/HistoryPage.tsx'
 import LoginPage from '../pages/LoginPage.tsx'
+import OverviewPage from '../pages/OverviewPage.tsx'
 import SendDealPage from '../pages/SendDealPage.tsx'
+import SettingsPage from '../pages/SettingsPage.tsx'
 import SetupPage from '../pages/SetupPage.tsx'
+import UsersPage from '../pages/UsersPage.tsx'
 import RequireAuth from './RequireAuth.tsx'
 
 export default function AppRoutes() {
@@ -14,12 +17,15 @@ export default function AppRoutes() {
       <Route path="/login" element={<LoginPage />} />
       <Route element={<RequireAuth />}>
         <Route element={<Layout />}>
+          <Route path="/" element={<OverviewPage />} />
           <Route path="/send-deal" element={<SendDealPage />} />
-          <Route path="/channels" element={<ChannelsPage />} />
           <Route path="/history" element={<HistoryPage />} />
+          <Route path="/channels" element={<ChannelsPage />} />
+          <Route path="/users" element={<UsersPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
         </Route>
       </Route>
-      <Route path="*" element={<Navigate to="/send-deal" replace />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )
 }

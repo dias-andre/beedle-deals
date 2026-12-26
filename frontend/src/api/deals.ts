@@ -1,4 +1,4 @@
-import { apiRequest } from './client.ts'
+import { apiGet, apiRequest } from './client.ts'
 
 // Mirrors the Category enum of the backend.
 export const CATEGORIES = [
@@ -28,4 +28,30 @@ export interface Deal {
 
 export async function sendDeal(deal: Deal) {
   await apiRequest('/notifications', { method: 'POST', body: deal })
+}
+
+export interface SentDeal {
+  id: string
+  productName: string
+  title: string
+  platform: string
+  priceInCents: number
+  discountPercent: number
+  affiliateUrl: string
+  imageUrl: string
+  // Null in deals sent before the channel started being stored.
+  channelExternalId: string | null
+  channelName: string | null
+  notifiedAt: string
+}
+
+export interface Page<T> {
+  items: T[]
+  page: number
+  size: number
+  total: number
+}
+
+export function listDeals(page: number, size: number) {
+  return apiGet<Page<SentDeal>>(`/notifications?page=${page}&size=${size}`)
 }

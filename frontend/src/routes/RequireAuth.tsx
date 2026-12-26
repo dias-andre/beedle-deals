@@ -1,21 +1,30 @@
 import { useEffect, useState } from 'react'
 import { Navigate, Outlet } from 'react-router'
-import { getCurrentUser } from '../api/auth.ts'
-import { ApiError } from '../api/client.ts'
+import { getCurrentUser, type CurrentUser } from '../api/auth.ts'
+import { ApiError, SESSION_EXPIRED } from '../api/client.ts'
 
-type Status = 'checking' | 'authenticated' | 'anonymous' | 'error'
+type Session = 'checking' | 'anonymous' | 'error' | CurrentUser
 
 export default function RequireAuth() {
-  const [status, setStatus] = useState<Status>('checking')
+  const [session, setSession] = useState<Session>('checking')
 
   useEffect(() => {
+    const expire = () => setSession('anonymous')
+    window.addEventListener(SESSION_EXPIRED, expire)
     getCurrentUser()
-      .then(() => setStatus('authenticated'))
-      .catch((error) => setStatus(error instanceof ApiError && error.status === 401 ? 'anonymous' : 'error'))
+      .then(setSession)
+      .catch((error) => setSession(error instanceof ApiError && error.status === 401 ? 'anonymous' : 'error'))
+    return () => window.removeEventListener(SESSION_EXPIRED, expire)
   }, [])
 
-  if (status === 'checking') return <p className="p-4">Loading…</p>
-  if (status === 'anonymous') return <Navigate to="/login" replace />
-  if (status === 'error') return <p role="alert" className="p-4">Could not reach the server.</p>
-  return <Outlet />
+  if (session === 'checking') return <p className="p-4">Loading…</p>
+  if (session === 'anonymous') return <Navigate to="/login" replace />
+  if (session === 'error') {
+    return (
+      <p role="alert" className="p-4">
+        Could not reach the server. Check that the API is running and reload the page.
+      </p>
+    )
+  }
+  return <Outlet context={session} />
 }

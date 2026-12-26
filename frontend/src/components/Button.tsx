@@ -1,5 +1,8 @@
 import type { ButtonHTMLAttributes } from 'react'
+import { buttonClass, type ButtonVariant } from './buttonClass.ts'
 
-export default function Button(props: ButtonHTMLAttributes<HTMLButtonElement>) {
-  return <button className="w-full rounded bg-gray-900 px-4 py-2 text-white disabled:opacity-50" {...props} />
+type Props = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant }
+
+export default function Button({ variant, className = '', ...props }: Props) {
+  return <button className={`${buttonClass(variant)} ${className}`} {...props} />
 }

@@ -1,9 +1,11 @@
 import { useState, type SubmitEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { login } from '../api/auth.ts'
+import { errorMessage } from '../api/client.ts'
 import AuthCard from '../components/AuthCard.tsx'
 import Button from '../components/Button.tsx'
 import Field from '../components/Field.tsx'
+import { ErrorMessage } from '../components/Message.tsx'
 
 export default function LoginPage() {
   const navigate = useNavigate()
@@ -18,16 +20,16 @@ export default function LoginPage() {
     setSubmitting(true)
     try {
       await login(username, password)
-      navigate('/send-deal', { replace: true })
+      navigate('/', { replace: true })
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Login failed')
+      setError(errorMessage(failure))
       setSubmitting(false)
     }
   }
 
   return (
     <AuthCard title="Log in">
-      <form className="space-y-4" onSubmit={handleSubmit}>
+      <form className="space-y-5" onSubmit={handleSubmit}>
         <Field
           label="Username"
           autoComplete="username"
@@ -43,10 +45,10 @@ export default function LoginPage() {
           value={password}
           onChange={(event) => setPassword(event.target.value)}
         />
-        {error && <p role="alert" className="text-red-600">{error}</p>}
-        <Button disabled={submitting}>Log in</Button>
+        {error && <ErrorMessage>{error}</ErrorMessage>}
+        <Button className="w-full" disabled={submitting}>Log in</Button>
       </form>
-      <Link className="block text-sm underline" to="/setup">
+      <Link className="block text-beetle underline underline-offset-4" to="/setup">
         First access? Create the first user
       </Link>
     </AuthCard>
