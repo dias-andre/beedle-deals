@@ -7,6 +7,7 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
     // Same origin as the API, so the session and CSRF cookies work in development.
-    proxy: { '/api': { target: 'http://localhost:8080' } },
+    // With the final slash, because /api-keys is a screen of the panel.
+    proxy: { '/api/': { target: 'http://localhost:8080' } },
   },
 })
