@@ -36,34 +36,34 @@ Uma instância continua sendo um bot, com uma única `MASTER_API_KEY` no `.env`.
 | demais `/api/v1/auth/*` e `/api/v1/users/**` | somente sessão, em todos os ambientes |
 | `/api/v1/notifications`, `/api/v1/groups` | sessão **ou** `X-API-KEY` |
 
-- [ ] Migration `V7`: adicionar `username` único (o admin existente vira `admin` e mantém a senha) e `session_version`; remover `singleton`. Refletir na entidade `AdminUser`
-- [ ] `username` sem diferenciar maiúsculas de minúsculas
-- [ ] `POST /api/v1/auth/setup` e `POST /api/v1/auth/login` passam a receber `username`; o login responde o mesmo erro para usuário inexistente e senha errada
-- [ ] `GET /api/v1/auth/me` devolve o usuário da sessão, em vez do `"admin"` fixo
-- [ ] `PUT /api/v1/auth/password`: troca a própria senha, exigindo a atual
-- [ ] `GET /api/v1/users`: lista os usuários, sem expor o hash da senha
-- [ ] `POST /api/v1/users`: cria usuário com senha inicial
-- [ ] `DELETE /api/v1/users/{id}`: remove usuário; recusa com 409 se for o último
-- [ ] Revogação: guardar o id do usuário e a `session_version` na sessão e conferir no banco a cada requisição. Trocar a senha derruba as outras sessões; remover o usuário derruba todas
-- [ ] Regra própria para `/api/v1/users/**` no `SecurityConfig` (a regra geral de `/api/**` aceitaria a API key)
-- [ ] Mapear no `WebExceptionHandler`: `NotFoundException` para 404 e parâmetro de tipo inválido (ex. `id` que não é UUID) para 400; hoje ambos viram 500
-- [ ] Testes dos endpoints, das regras de acesso e da revogação
+- [x] Migration `V7`: adicionar `username` único (o admin existente vira `admin` e mantém a senha) e `session_version`; remover `singleton`. Refletir na entidade `AdminUser`
+- [x] `username` sem diferenciar maiúsculas de minúsculas
+- [x] `POST /api/v1/auth/setup` e `POST /api/v1/auth/login` passam a receber `username`; o login responde o mesmo erro para usuário inexistente e senha errada
+- [x] `GET /api/v1/auth/me` devolve o usuário da sessão, em vez do `"admin"` fixo
+- [x] `PUT /api/v1/auth/password`: troca a própria senha, exigindo a atual
+- [x] `GET /api/v1/users`: lista os usuários, sem expor o hash da senha
+- [x] `POST /api/v1/users`: cria usuário com senha inicial
+- [x] `DELETE /api/v1/users/{id}`: remove usuário; recusa com 409 se for o último
+- [x] Revogação: guardar o id do usuário e a `session_version` na sessão e conferir no banco a cada requisição. Trocar a senha derruba as outras sessões; remover o usuário derruba todas
+- [x] Regra própria para `/api/v1/users/**` no `SecurityConfig` (a regra geral de `/api/**` aceitaria a API key)
+- [x] Mapear no `WebExceptionHandler`: `NotFoundException` para 404 e parâmetro de tipo inválido (ex. `id` que não é UUID) para 400; hoje ambos viram 500
+- [x] Testes dos endpoints, das regras de acesso e da revogação
 
 ### 2.2 Canais e histórico
 
-- [ ] `GET /api/v1/groups`: lista os canais registrados (tela `/channels` e seletor de `/send-deal`)
+- [x] `GET /api/v1/groups`: lista os canais registrados (tela `/channels` e seletor de `/send-deal`)
   - `GroupUseCases` e `GroupRepositoryPort` ainda não listam todos os canais: adicionar o método em ambos e no adapter
   - Criar `GroupController`
-- [ ] `DELETE /api/v1/groups/{externalId}`: remove um canal (o caso de uso já existe)
-- [ ] Migration `V8`: guardar em `notifications` o id e o nome do canal de destino, vazios nos registros antigos, sem depender de o canal continuar registrado
-- [ ] `GET /api/v1/notifications?page=0&size=20`: histórico de ofertas, mais recentes primeiro (tela `/history`)
+- [x] `DELETE /api/v1/groups/{externalId}`: remove um canal (o caso de uso já existe)
+- [x] Migration `V8`: guardar em `notifications` o id e o nome do canal de destino, vazios nos registros antigos, sem depender de o canal continuar registrado
+- [x] `GET /api/v1/notifications?page=0&size=20`: histórico de ofertas, mais recentes primeiro (tela `/history`)
   - `NotificationRepositoryPort` ainda não tem listagem: adicionar no port e no adapter, mais o caso de uso
-- [ ] Testes dos endpoints
+- [x] Testes dos endpoints
 
 Em aberto:
 
 - [ ] Decidir se a mesma oferta pode ir para mais de um canal (hoje a duplicidade é global e responde 409)
-- [ ] Decidir como tratar falhas do Discord: o envio é assíncrono, então o histórico pode listar ofertas que o Discord recusou
+- [x] Falhas do Discord: o envio espera a confirmação e, se o Discord recusar, nada é registrado no histórico
 
 ### 2.3 Arquivos estáticos
 
@@ -82,7 +82,7 @@ Interface em inglês, estilizada só com Tailwind. `/channels` e `/history` já 
 - [x] Tela `/setup` (criar senha de admin, informando o `X-API-KEY`)
 - [x] Tela `/login`
 - [x] Tela `/send-deal` (formulário que chama `POST /api/v1/notifications`)
-- [ ] Campo `username` em `/setup` e `/login`
+- [x] Campo `username` em `/setup` e `/login`
 - [ ] Tela `/users` (listar, criar e remover usuários)
 - [ ] Tela `/account` (trocar a própria senha)
 - [ ] Mostrar o usuário logado no layout (`GET /api/v1/auth/me`)
@@ -114,4 +114,4 @@ Interface em inglês, estilizada só com Tailwind. `/channels` e `/history` já 
 ## Fase 7 — Documentação
 - [ ] Atualizar o `README` com instruções de primeiro acesso ao painel
 - [ ] Atualizar a tabela de variáveis de ambiente, se novas forem adicionadas
-- [ ] Atualizar a seção de autenticação do `CLAUDE.md` para múltiplos usuários
+- [x] Atualizar a seção de autenticação do `CLAUDE.md` para múltiplos usuários

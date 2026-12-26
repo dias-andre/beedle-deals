@@ -33,7 +33,7 @@ Domain classes double as JPA entities. Repository adapters use `EntityManager` d
 
 ### Deal flow (`DealApplication.execute`)
 
-Find the channel registered with `/add-channel` → ask the LLM for a canonical slug of the product name → reject if the same platform, external id and price were already notified (409) → reuse the product with that slug, or create it with LLM-generated copy → save the notification → send the Discord embed.
+Find the channel registered with `/add-channel` → ask the LLM for a canonical slug of the product name → reject if the same platform, external id and price were already notified (409) → reuse the product with that slug, or create it with LLM-generated copy → save the notification → send the Discord embed and wait for Discord to accept it (a refusal rolls everything back).
 
 The slug call happens on every request; the copy is generated only once per product.
 
@@ -49,12 +49,14 @@ Rules live in `infra/config/SecurityConfig`:
 |---|---|
 | `POST /auth/setup` | `X-API-KEY` |
 | `POST /auth/login` | open |
-| other `/auth/*` | session |
+| other `/auth/*`, `/users/**` | session |
 | everything else under `/api` | session or `X-API-KEY` |
 
-Outside `prod` no API key is required, but session routes stay protected. CSRF applies to session requests and to `setup`/`login`, not to API key clients. The single admin is enforced by a unique column in `admin_user`.
+Outside `prod` no API key is required, but session routes stay protected. CSRF applies to session requests and to `setup`/`login`, not to API key clients. `setup` only works while there are no users; logged in users create the others, all with the same access.
 
-In `@WebMvcTest`, add `@Import(SecurityConfig.class)`, otherwise Spring's default security applies. `csrf()` from spring-security-test swaps the CSRF token repository of the cached context, so tests that assert on the `XSRF-TOKEN` cookie need a fresh context.
+The session holds an `AdminPrincipal` with the user's `session_version`, which `SessionRevocationFilter` checks against the database on every `/api` request. Changing the password increments it, and removing the user makes it unmatchable, so both revoke open sessions.
+
+In `@WebMvcTest`, add `@Import(SecurityConfig.class)`, otherwise Spring's default security applies, and mock `AdminAuthUseCases`, which it needs. Use `AdminSessions.admin()` for a logged in request; `user(...)` is rejected as a revoked session. `csrf()` from spring-security-test swaps the CSRF token repository of the cached context, so tests that assert on the `XSRF-TOKEN` cookie need a fresh context.
 
 ## Tests
 

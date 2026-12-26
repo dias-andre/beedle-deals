@@ -94,7 +94,7 @@ A moment later, your deal shows up in Discord.
 | Status | Meaning                                                              |
 |--------|----------------------------------------------------------------------|
 | `200`  | Deal sent                                                         |
-| `400`  | Something is wrong with the request, or the channel couldn't be found |
+| `400`  | Something is wrong with the request, the channel couldn't be found, or Discord refused the message |
 | `409`  | This exact deal was already announced                                |
 | `422`  | The request couldn't be processed (for example, the AI returned something unusable) |
 
