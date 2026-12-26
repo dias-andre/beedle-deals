@@ -31,7 +31,13 @@ Domain classes double as JPA entities. Repository adapters use `EntityManager` d
 
 `WebExceptionHandler` maps core exceptions to HTTP statuses, so controllers do not catch them.
 
-`DiscordConfig` picks the `NotificationServicePort` bean: `DiscordNotificationService` when `DISCORD_TOKEN` is set, `DisabledNotificationService` (every send fails with a 400) when it is missing or blank. In `prod` the token is required. In `dev` without a token, `SampleDataConfig` fills an empty database with fictional channels and deals. `DiscordNotificationService` connects to Discord in its constructor, so a test that boots the whole application must leave the token out or mock the port.
+### Integrations
+
+Adapters that need a token implement `IntegrationPort` (`DiscordConnection`, `AnthropicLLMGenerator`). They are created without a token; `IntegrationApplication` reads it from the `integration` table, or from the environment variables when the panel has none, and calls `connect` once the application is up. `connect` checks the token with the service and must leave the previous one in use when it throws: `UnprocessableEntityException` for a refused token, `IntegrationUnavailableException` for a service out of reach, which is retried every minute.
+
+Tokens are encrypted by `AesGcmSecretCipher` with the key of `SECRET_KEY_FILE` and never leave the backend, not even in error messages. A new provider needs an adapter, a value in `IntegrationProvider`, an entry in `IntegrationConfig` and a card in `IntegrationCard.tsx`. There is only one AI provider, so nothing chooses between `LLMGeneratorPort` adapters yet.
+
+In `dev` without a Discord token, `SampleDataConfig` fills an empty database with fictional channels and deals. A test that boots the whole application must leave the tokens out, or it connects to Discord.
 
 ### Deal flow (`DealApplication.execute`)
 
@@ -49,16 +55,18 @@ Rules live in `infra/config/SecurityConfig`:
 
 | Routes (`/api/v1`) | `prod` profile |
 |---|---|
-| `POST /auth/setup` | `X-API-KEY` |
+| `POST /auth/setup` | setup code in the body |
 | `POST /auth/login` | open |
-| other `/auth/*`, `/users/**`, `/status` | session |
-| everything else under `/api` | session or `X-API-KEY` |
+| `POST /notifications`, `GET /groups` | session or `X-API-KEY` |
+| everything else under `/api` | session |
 
-Outside `prod` no API key is required, but session routes stay protected. CSRF applies to session requests and to `setup`/`login`, not to API key clients. `setup` only works while there are no users; logged in users create the others, all with the same access.
+Outside `prod` no API key is required, but session routes stay protected. CSRF applies to session requests and to `setup`/`login`, not to API key clients. `setup` only works while there are no users, with a code that is generated on every start and logged by `SetupLinkLogger`; logged in users create the others, all with the same access.
+
+API keys belong to external systems, not to users. They are created in the panel, only their SHA-256 is stored (`api_key` table), and `ApiKeyAuthenticationFilter` authenticates them with the `API_KEY` role. A valid key on a session route gets a 403.
 
 The session holds an `AdminPrincipal` with the user's `session_version`, which `SessionRevocationFilter` checks against the database on every `/api` request. Changing the password increments it, and removing the user makes it unmatchable, so both revoke open sessions.
 
-In `@WebMvcTest`, add `@Import(SecurityConfig.class)`, otherwise Spring's default security applies, and mock `AdminAuthUseCases`, which it needs. Use `AdminSessions.admin()` for a logged in request; `user(...)` is rejected as a revoked session. `csrf()` from spring-security-test swaps the CSRF token repository of the cached context, so tests that assert on the `XSRF-TOKEN` cookie need a fresh context.
+In `@WebMvcTest`, add `@Import(SecurityConfig.class)`, otherwise Spring's default security applies, and mock `AdminAuthUseCases` and `ApiKeyUseCases`, which it needs. Use `AdminSessions.admin()` for a logged in request; `user(...)` is rejected as a revoked session. `csrf()` from spring-security-test swaps the CSRF token repository of the cached context, so tests that assert on the `XSRF-TOKEN` cookie need a fresh context.
 
 ## Tests
 
@@ -77,7 +85,7 @@ npm run build   # type check + production build
 npm run lint    # oxlint
 ```
 
-In production the panel is served by Spring Boot from the same jar. The `frontend-maven-plugin` downloads the Node version pinned in `pom.xml` and builds the panel into `target/classes/static` during `prepare-package`, so `test` and `spring-boot:run` do not build it. A panel left there by an earlier `package` is still served on port 8080, outdated; use port 5173 in development. `WebConfig` serves the files and answers the panel's routes with `index.html`; unknown `/api` routes and missing files stay a 404.
+In production the panel is served by Spring Boot from the same jar. The `frontend-maven-plugin` downloads the Node version pinned in `pom.xml` and builds the panel into `target/classes/static` during `prepare-package`, so `test` and `spring-boot:run` do not build it. A panel left there by an earlier `package` is still served on port 8080, outdated; use port 5173 in development. `WebConfig` serves the files and answers the panel's routes with `index.html`; unknown `/api` routes (401 without a session) and missing files stay a 404. `/api-keys` is a screen, so match the API by `/api/`, with the final slash.
 
 All API calls go through `src/api/client.ts`, which sends the session cookie and the CSRF header.
 

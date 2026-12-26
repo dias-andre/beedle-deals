@@ -135,36 +135,37 @@ São três credenciais separadas: **sessão** (admins no painel), **chaves de AP
 | `POST /api/v1/notifications`, `GET /api/v1/groups` | sessão **ou** chave de API (fora de `prod`, abertas) |
 | `GET /api/v1/notifications`, `DELETE /api/v1/groups/{externalId}`, `/api/v1/api-keys/**` | somente sessão |
 
-- [ ] Migration `V9`: tabela `api_key` (nome, hash SHA-256, prefixo, criação, último uso, revogação)
-- [ ] Chave aleatória de 256 bits gerada pelo servidor e mostrada uma única vez; o banco guarda só o hash
-- [ ] `GET`, `POST` e `DELETE /api/v1/api-keys`
-- [ ] Autenticar o `X-API-KEY` pelas chaves do banco e restringir o que elas acessam
-- [ ] Migration `V10`: guardar em `notifications` quem enviou (chave ou usuário) e mostrar em `/history`
-- [ ] Tela `/api-keys`: criar, copiar, listar e revogar, com exemplo de requisição
-- [ ] Testes de geração, revogação e regras de acesso
+- [x] Migration `V9`: tabela `api_key` (nome, hash SHA-256, prefixo, criação, último uso, revogação)
+- [x] Chave aleatória de 256 bits gerada pelo servidor e mostrada uma única vez; o banco guarda só o hash
+- [x] `GET`, `POST` e `DELETE /api/v1/api-keys`
+- [x] Autenticar o `X-API-KEY` pelas chaves do banco e restringir o que elas acessam
+- [x] Migration `V10`: guardar em `notifications` quem enviou (chave ou usuário) e mostrar em `/history`
+- [x] Tela `/api-keys`: criar, copiar, listar e revogar, com exemplo de requisição
+- [x] Testes de geração, revogação e regras de acesso
 
 ## Fase 9 — Primeiro acesso sem `MASTER_API_KEY`
 
-- [ ] Código de instalação gerado pelo servidor e mostrado no log, com o link de `/setup`, enquanto não houver usuários; muda a cada reinício
-- [ ] `POST /api/v1/auth/setup` exige o código em vez do `X-API-KEY`
-- [ ] Tela `/setup` preenche o código a partir do link e entra no painel ao terminar
-- [ ] Remover a `MASTER_API_KEY` do código, do `.env.example` e do README. Quem a usa precisa criar uma chave nova no painel
-- [ ] Tela de primeiros passos: conectar o Discord, configurar a IA e criar a primeira chave (depende da Fase 10)
+- [x] Código de instalação gerado pelo servidor e mostrado no log, com o link de `/setup`, enquanto não houver usuários; muda a cada reinício
+- [x] `POST /api/v1/auth/setup` exige o código em vez do `X-API-KEY`
+- [x] Tela `/setup` preenche o código a partir do link e entra no painel ao terminar
+- [x] Remover a `MASTER_API_KEY` do código, do `.env.example` e do README. Quem a usa precisa criar uma chave nova no painel
+- [x] Tela de primeiros passos: conectar o Discord, configurar a IA e criar a primeira chave (depende da Fase 10)
 
 ## Fase 10 — Tokens do Discord e da IA pelo painel
 
 Os beans nascem sem token. Com a aplicação no ar, os tokens são lidos do banco e aplicados; um token inválido não impede a aplicação de subir.
 
-- [ ] Migration `V11`: tabela `integration`, uma linha por provedor (`DISCORD`, `ANTHROPIC`), com um único provedor de IA ativo por vez
-- [ ] Cifrar os tokens com AES-GCM. A chave de cifra é gerada em um arquivo num volume Docker, fora do banco; se ela se perder, basta digitar os tokens de novo
-- [ ] Rotas `/api/v1/integrations`, somente com sessão, que nunca devolvem o token (só os últimos 4 caracteres)
-- [ ] Testar o token antes de salvar e aplicar sem reiniciar; se o teste falhar, o anterior continua valendo
-- [ ] Valor do painel com prioridade; `DISCORD_TOKEN`, `ANTHROPIC_API_KEY` e `ANTHROPIC_MODEL` continuam como alternativa
-- [ ] Subir em `prod` sem `DISCORD_TOKEN`
-- [ ] Tela `/integrations`: um cartão por serviço, com instruções para leigos e escolha do modelo de IA
-- [ ] Testes de cifra, troca de token e regras de acesso
-- [ ] Conferir as migrations em um PostgreSQL real (os testes não rodam o Flyway)
+- [x] Migration `V11`: tabela `integration`, uma linha por provedor (`DISCORD`, `ANTHROPIC`), com um único provedor de IA ativo por vez
+- [x] Cifrar os tokens com AES-GCM. A chave de cifra é gerada em um arquivo num volume Docker, fora do banco; se ela se perder, basta digitar os tokens de novo
+- [x] Rotas `/api/v1/integrations`, somente com sessão, que nunca devolvem o token (só os últimos 4 caracteres)
+- [x] Testar o token antes de salvar e aplicar sem reiniciar; se o teste falhar, o anterior continua valendo
+- [x] Valor do painel com prioridade; `DISCORD_TOKEN`, `ANTHROPIC_API_KEY` e `ANTHROPIC_MODEL` continuam como alternativa
+- [x] Subir em `prod` sem `DISCORD_TOKEN`
+- [x] Tela `/integrations`: um cartão por serviço, com instruções para leigos e escolha do modelo de IA
+- [x] Testes de cifra, troca de token e regras de acesso
+- [x] Conferir as migrations em um PostgreSQL real (os testes não rodam o Flyway)
 
 Em aberto:
 
 - [ ] Roteador do `LLMGeneratorPort`, quando existir um segundo provedor de IA
+- [ ] Com tokens reais, testar pelo painel: conectar o Discord, trocar o token, escolher o modelo e enviar uma oferta

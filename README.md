@@ -13,8 +13,8 @@ If you run a deals community, an affiliate channel or just want to tell your fri
 - **No repeated deals** — the same product, on the same store, at the same price is only announced once. Your community won't see the same post twice.
 - **Many servers, one bot** — add Beedle to as many Discord servers and channels as you like and choose where each deal goes.
 - **Simple to connect** — send a deal with a single web request, so it plays nicely with your scrapers, spreadsheets or automation tools.
-- **A panel to manage it all** — send deals, browse the history, and manage channels and users from your browser.
-- **Safe by default** — the API is protected by an API key, and the panel by username and password.
+- **A panel to manage it all** — send deals, browse the history, connect Discord and the AI, and manage channels, users and API keys from your browser.
+- **Safe by default** — each external system gets its own API key, which you can revoke at any time, and the panel is protected by username and password.
 
 ![Overview of the admin panel, with the latest deals, channels and users](docs/panel.png)
 
@@ -23,18 +23,17 @@ If you run a deals community, an affiliate channel or just want to tell your fri
 You will need:
 
 - [Docker](https://docs.docker.com/get-docker/) installed
-- A Discord bot token ([how to create one](https://discord.com/developers/applications)) with the `applications.commands` scope
-- An [Anthropic API key](https://console.anthropic.com/) for the generated copy
+- A Discord account, to create the bot
+- An [Anthropic](https://platform.claude.com/) account with credits, for the generated copy
+
+The panel shows where to get the Discord token and the Anthropic key.
 
 **1. Create a `.env` file with your settings**
 
 ```bash
 DB_USER=beedle
 DB_PASSWORD=root
-DISCORD_TOKEN=your_discord_bot_token
-ANTHROPIC_API_KEY=your_anthropic_api_key
 APP_MODE=prod
-MASTER_API_KEY=choose_a_secret_key
 ```
 
 `DB_USER` and `DB_PASSWORD` must match the database defined in `docker-compose.yaml`.
@@ -45,9 +44,19 @@ MASTER_API_KEY=choose_a_secret_key
 docker compose up -d
 ```
 
-That's it. Beedle and its database are now running, and the bot is ready to join your server.
+**3. Create the first user**
 
-**3. Pick a channel**
+Beedle writes a link for the first access in its log. Show it with:
+
+```bash
+docker compose logs api
+```
+
+Open the link, choose a username and a password, and the panel guides you through connecting Discord and the AI. The link works until the first user is created, and changes every time the app restarts.
+
+From then on, log in at `http://localhost:8080`.
+
+**4. Pick a channel**
 
 In the Discord channel where you want deals to show up, run the slash command:
 
@@ -55,16 +64,14 @@ In the Discord channel where you want deals to show up, run the slash command:
 /add-channel
 ```
 
-**4. Open the panel**
+**5. Send a deal**
 
-Go to `http://localhost:8080/setup` and create the first user, using your `MASTER_API_KEY`. From then on, log in at `http://localhost:8080` and send deals from there.
-
-**5. Or send a deal through the API**
+Use the **Send deal** screen of the panel, or let another system do it through the API. For that, create a key in the **API keys** screen:
 
 ```bash
 curl -X POST http://localhost:8080/api/v1/notifications \
   -H "Content-Type: application/json" \
-  -H "X-API-KEY: choose_a_secret_key" \
+  -H "X-API-KEY: your_api_key" \
   -d '{
     "product": {
       "name": "Gaming Headset",
@@ -81,7 +88,11 @@ curl -X POST http://localhost:8080/api/v1/notifications \
 
 A moment later, your deal shows up in Discord.
 
-> Prefer the ready-made image? Pull it with `docker pull ghcr.io/dias-andre/beedle:latest`.
+> Prefer the ready-made image? Pull it with `docker pull ghcr.io/dias-andre/beedle:latest`, and mount a volume on `/app/data` to keep the key that encrypts your tokens.
+
+### Updating from a version with `MASTER_API_KEY`
+
+`MASTER_API_KEY` is no longer used. Create a key in the **API keys** screen for each system that sends deals and replace the old one there. API keys can send deals and list channels; reading the history and removing channels now require logging in to the panel.
 
 ## The admin panel
 
@@ -91,8 +102,12 @@ A moment later, your deal shows up in Discord.
 | Send deal | Fill in a deal and preview the Discord post while you type                  |
 | History   | Browse every deal that was posted                                          |
 | Channels  | See and remove channels; new ones are registered with `/add-channel`       |
+| Integrations | Connect Discord and the AI, and choose the AI model                     |
+| API keys  | Create and revoke the keys other systems use to send deals                 |
 | Users     | Create and remove users; everyone has the same access                      |
 | Settings  | Change your password and check the current configuration                    |
+
+The Discord token and the AI key are checked before they are saved, stored encrypted, and never shown again. The encryption key is a file in the `app_data` volume (`/app/data/secret.key`): keep its backup apart from the database backup, because together they reveal the tokens. If it gets lost, just paste the tokens again.
 
 Logging in requires HTTPS or `localhost`: the session cookie is not sent over plain HTTP to an IP address or domain. Login attempts are not limited yet, so do not expose the panel to the internet.
 
@@ -118,27 +133,33 @@ Logging in requires HTTPS or `localhost`: the session cookie is not sent over pl
 | `200`  | Deal sent                                                         |
 | `400`  | Something is wrong with the request, the channel couldn't be found, or Discord refused the message |
 | `409`  | This exact deal was already announced                                |
-| `422`  | The request couldn't be processed (for example, the AI returned something unusable) |
+| `422`  | The request couldn't be processed (for example, the AI is not connected or returned something unusable) |
 
 </details>
 
 ## API routes
 
-All of them start with `/api/v1`. In `prod`, send the API key in the `X-API-KEY` header.
+All of them start with `/api/v1`. In `prod`, external systems send their API key in the `X-API-KEY` header.
 
 | Route                          | Access             | What it does                                       |
 |--------------------------------|--------------------|----------------------------------------------------|
 | `POST /notifications`          | API key or session | Sends a deal                                       |
-| `GET /notifications`           | API key or session | Lists sent deals (`page` from 0, `size` up to 100) |
+| `GET /notifications`           | session            | Lists sent deals (`page` from 0, `size` up to 100) |
 | `GET /groups`                  | API key or session | Lists the registered channels                      |
-| `DELETE /groups/{externalId}`  | API key or session | Removes a channel                                  |
-| `POST /auth/setup`             | API key            | Creates the first user                             |
+| `DELETE /groups/{externalId}`  | session            | Removes a channel                                  |
+| `POST /auth/setup`             | setup code         | Creates the first user, with the code of the log   |
 | `POST /auth/login`             | open               | Starts a session                                   |
 | `POST /auth/logout`            | session            | Ends the session                                   |
 | `GET /auth/me`                 | session            | Shows the logged in user                           |
 | `PUT /auth/password`           | session            | Changes your password and ends your other sessions |
 | `GET /users`, `POST /users`    | session            | Lists and creates users                            |
 | `DELETE /users/{id}`           | session            | Removes a user, except the last one                |
+| `GET /api-keys`, `POST /api-keys` | session         | Lists and creates API keys                         |
+| `DELETE /api-keys/{id}`        | session            | Revokes an API key                                 |
+| `GET /integrations`            | session            | Shows the integrations, without their tokens       |
+| `PUT /integrations/{provider}` | session            | Checks and saves the `token` and `model` of `DISCORD` or `ANTHROPIC` |
+| `DELETE /integrations/{provider}` | session         | Forgets what the panel saved                       |
+| `GET /integrations/{provider}/models` | session     | Lists the AI models available                      |
 | `GET /status`                  | session            | Shows the current configuration, without secrets   |
 
 Session requests that change something, as well as `setup` and `login`, also need the CSRF token: send the value of the `XSRF-TOKEN` cookie in the `X-XSRF-TOKEN` header.
@@ -165,11 +186,12 @@ Curious about what's under the hood, or want to run it without Docker?
 | `DB_URL`            | PostgreSQL URL without the `jdbc:` prefix, e.g. `postgresql://localhost:5432/beedle_deals` (preset in `docker-compose.yaml`) |
 | `DB_USER`           | PostgreSQL user                                                                   |
 | `DB_PASSWORD`       | PostgreSQL password                                                               |
-| `DISCORD_TOKEN`     | Discord bot token (required in `prod`). Outside `prod`, leave it empty to run without Discord; deals cannot be sent, and with `APP_MODE=dev` an empty database is filled with sample channels and deals |
-| `ANTHROPIC_API_KEY` | Anthropic API key used to generate titles and descriptions                        |
-| `ANTHROPIC_MODEL`   | Optional. Claude model id (default: `claude-opus-5-5`)                            |
-| `APP_MODE`          | `prod` or `dev` (default). In `dev` the deal and channel routes require no API key |
-| `MASTER_API_KEY`    | API key protecting the REST API and the creation of the first user (required in `prod`) |
+| `DISCORD_TOKEN`     | Optional. Discord bot token, used while none is saved in the panel. Without any and with `APP_MODE=dev`, an empty database is filled with sample channels and deals |
+| `ANTHROPIC_API_KEY` | Optional. Anthropic API key, used while none is saved in the panel                |
+| `ANTHROPIC_MODEL`   | Optional. Claude model id, used while none is chosen in the panel (default: `claude-opus-5-5`) |
+| `APP_MODE`          | `prod` or `dev` (default). In `dev`, sending deals and listing channels require no API key |
+| `SECRET_KEY_FILE`   | Optional. File with the key that encrypts the tokens, created when missing (default: `data/secret.key`) |
+| `PANEL_URL`         | Optional. Address used in the first access link of the log (default: `http://localhost:8080`) |
 
 </details>
 
