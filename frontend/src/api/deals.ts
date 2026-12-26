@@ -42,6 +42,9 @@ export interface SentDeal {
   // Null in deals sent before the channel started being stored.
   channelExternalId: string | null
   channelName: string | null
+  // Null when unknown.
+  senderType: 'API_KEY' | 'USER' | null
+  senderName: string | null
   notifiedAt: string
 }
 

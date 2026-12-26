@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router'
 import Layout from '../components/Layout.tsx'
+import ApiKeysPage from '../pages/ApiKeysPage.tsx'
 import ChannelsPage from '../pages/ChannelsPage.tsx'
 import HistoryPage from '../pages/HistoryPage.tsx'
 import LoginPage from '../pages/LoginPage.tsx'
@@ -21,6 +22,7 @@ export default function AppRoutes() {
           <Route path="/send-deal" element={<SendDealPage />} />
           <Route path="/history" element={<HistoryPage />} />
           <Route path="/channels" element={<ChannelsPage />} />
+          <Route path="/api-keys" element={<ApiKeysPage />} />
           <Route path="/users" element={<UsersPage />} />
           <Route path="/settings" element={<SettingsPage />} />
         </Route>

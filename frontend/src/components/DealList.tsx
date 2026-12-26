@@ -3,11 +3,17 @@ import { formatDateTime } from '../format.ts'
 import PriceTag from './PriceTag.tsx'
 import ProductImage from './ProductImage.tsx'
 
+function describeSender({ senderType, senderName }: SentDeal) {
+  if (!senderName) return ''
+  return senderType === 'API_KEY' ? `, with the API key ${senderName}` : `, by ${senderName}`
+}
+
 export function DealDetails({ deal }: { deal: SentDeal }) {
   return (
     <p className="text-sm text-muted">
       {deal.channelName ? `Sent to #${deal.channelName}` : 'Sent'} from {deal.platform} on{' '}
       <time dateTime={deal.notifiedAt}>{formatDateTime(deal.notifiedAt)}</time>
+      {describeSender(deal)}
     </p>
   )
 }
