@@ -31,7 +31,7 @@ Domain classes double as JPA entities. Repository adapters use `EntityManager` d
 
 `WebExceptionHandler` maps core exceptions to HTTP statuses, so controllers do not catch them.
 
-`DiscordConfig` picks the `NotificationServicePort` bean: `DiscordNotificationService` when `DISCORD_TOKEN` is set, `DisabledNotificationService` (every send fails with a 400) when it is missing or blank. In `prod` the token is required. `DiscordNotificationService` connects to Discord in its constructor, so a test that boots the whole application must leave the token out or mock the port.
+`DiscordConfig` picks the `NotificationServicePort` bean: `DiscordNotificationService` when `DISCORD_TOKEN` is set, `DisabledNotificationService` (every send fails with a 400) when it is missing or blank. In `prod` the token is required. In `dev` without a token, `SampleDataConfig` fills an empty database with fictional channels and deals. `DiscordNotificationService` connects to Discord in its constructor, so a test that boots the whole application must leave the token out or mock the port.
 
 ### Deal flow (`DealApplication.execute`)
 
@@ -51,7 +51,7 @@ Rules live in `infra/config/SecurityConfig`:
 |---|---|
 | `POST /auth/setup` | `X-API-KEY` |
 | `POST /auth/login` | open |
-| other `/auth/*`, `/users/**` | session |
+| other `/auth/*`, `/users/**`, `/status` | session |
 | everything else under `/api` | session or `X-API-KEY` |
 
 Outside `prod` no API key is required, but session routes stay protected. CSRF applies to session requests and to `setup`/`login`, not to API key clients. `setup` only works while there are no users; logged in users create the others, all with the same access.
@@ -66,7 +66,9 @@ In `@WebMvcTest`, add `@Import(SecurityConfig.class)`, otherwise Spring's defaul
 
 ## Admin panel
 
-`TODO.md` is the phased roadmap. `frontend/` is a React + TypeScript + Vite app styled with Tailwind only, organized by type (`api`, `components`, `pages`, `routes`), with the interface in English. There is no visual design yet, so do not choose one without asking.
+`TODO.md` is the phased roadmap. `frontend/` is a React + TypeScript + Vite app styled with Tailwind only, organized by type (`api`, `components`, `pages`, `routes`), with the interface in English. Screen data is loaded with `hooks/useResource`, and a 401 anywhere sends the user back to `/login`.
+
+The visual design is built around the price tag: colors and fonts are tokens in `src/index.css`, and the yellow `tag` color is reserved for prices (`PriceTag`). `DiscordPreview` must match the embed built by `DiscordNotificationService`.
 
 ```bash
 cd frontend

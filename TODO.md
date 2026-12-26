@@ -77,18 +77,19 @@ Em aberto:
 
 ## Fase 4 — Frontend: telas
 
-Interface em inglês, estilizada só com Tailwind. `/channels` e `/history` já têm rota, mas só um aviso até os endpoints da Fase 2 existirem.
+Interface em inglês, estilizada só com Tailwind.
 
 - [x] Tela `/setup` (criar senha de admin, informando o `X-API-KEY`)
 - [x] Tela `/login`
 - [x] Tela `/send-deal` (formulário que chama `POST /api/v1/notifications`)
 - [x] Campo `username` em `/setup` e `/login`
-- [ ] Tela `/users` (listar, criar e remover usuários)
-- [ ] Tela `/account` (trocar a própria senha)
-- [ ] Mostrar o usuário logado no layout (`GET /api/v1/auth/me`)
-- [ ] Trocar o ID digitado em `/send-deal` por um seletor de canais
-- [ ] Tela `/channels` (lista `GET /api/v1/groups` e remove canais)
-- [ ] Tela `/history` (lista `GET /api/v1/notifications`)
+- [x] Tela `/users` (listar, criar e remover usuários)
+- [x] Tela `/settings` (trocar a própria senha e ver a configuração atual, por `GET /api/v1/status`)
+- [x] Tela inicial (`/`) com estado do bot, últimas ofertas, canais e usuários
+- [x] Mostrar o usuário logado no layout (`GET /api/v1/auth/me`)
+- [x] Trocar o ID digitado em `/send-deal` por um seletor de canais
+- [x] Tela `/channels` (lista `GET /api/v1/groups` e remove canais)
+- [x] Tela `/history` (lista `GET /api/v1/notifications`)
 
 ## Fase 5 — Integração e empacotamento
 - [x] Build do frontend pelo Maven (`frontend-maven-plugin`), direto em `target/classes/static`
