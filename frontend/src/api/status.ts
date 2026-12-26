@@ -11,7 +11,7 @@ export function getStatus() {
 }
 
 export function describeBot({ discord }: SystemStatus) {
-  if (!discord.configured) return 'Discord is not configured. Set DISCORD_TOKEN and restart the app to send deals.'
+  if (!discord.configured) return 'Discord is not configured yet, so deals cannot be sent.'
   if (!discord.connected) return 'The bot is not connected to Discord right now. Deals may fail until it reconnects.'
   return `${discord.name} is online in ${discord.servers} ${discord.servers === 1 ? 'server' : 'servers'}.`
 }

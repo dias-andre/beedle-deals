@@ -1,4 +1,5 @@
 import { useState, type ReactNode, type SubmitEvent } from 'react'
+import { Link } from 'react-router'
 import { changePassword } from '../api/auth.ts'
 import { errorMessage } from '../api/client.ts'
 import { describeBot, getStatus } from '../api/status.ts'
@@ -23,7 +24,11 @@ function Configuration() {
     <section>
       <h2 className="text-xl">Configuration</h2>
       <p className="mt-2 mb-4 max-w-prose text-muted">
-        Set by environment variables on the server. Restart the app after changing them.
+        Discord and the AI are configured in{' '}
+        <Link to="/integrations" className="underline hover:text-ink">
+          Integrations
+        </Link>
+        . The mode is set on the server.
       </p>
       {error && <ErrorMessage>{error}</ErrorMessage>}
       {!status && !error && <Loading />}
@@ -32,14 +37,12 @@ function Configuration() {
           <Setting name="Discord bot">{describeBot(status)}</Setting>
           <Setting name="AI model">{status.ai.model}</Setting>
           <Setting name="AI key">
-            {status.ai.configured
-              ? 'Configured'
-              : 'Not set. Set ANTHROPIC_API_KEY so that the AI can write the posts.'}
+            {status.ai.configured ? 'Configured' : 'Not set. The AI needs it to write the posts.'}
           </Setting>
           <Setting name="Mode">
             {status.mode === 'prod'
-              ? 'Production. The API requires a session or the API key.'
-              : 'Development. Deals and channels are open to anyone who can reach the API.'}
+              ? 'Production. The API requires a session or an API key.'
+              : 'Development. Anyone who can reach the API can send deals and list channels.'}
           </Setting>
         </dl>
       )}

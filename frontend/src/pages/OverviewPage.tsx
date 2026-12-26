@@ -106,6 +106,11 @@ export default function OverviewPage() {
         }
       >
         {status.data && <BotStatusLine status={status.data} />}
+        {status.data && !(status.data.discord.configured && status.data.ai.configured) && (
+          <Link to="/integrations" className={linkClass}>
+            Finish the configuration
+          </Link>
+        )}
         {status.error && <ErrorMessage>Could not check the bot: {status.error}</ErrorMessage>}
       </PageHeader>
       <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_14rem] xl:gap-10">

@@ -12,6 +12,7 @@ const links = [
   { to: '/send-deal', label: 'Send deal' },
   { to: '/history', label: 'History' },
   { to: '/channels', label: 'Channels' },
+  { to: '/integrations', label: 'Integrations' },
   { to: '/api-keys', label: 'API keys' },
   { to: '/users', label: 'Users' },
   { to: '/settings', label: 'Settings' },
