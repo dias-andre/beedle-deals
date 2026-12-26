@@ -10,6 +10,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import promo.bot.beedle_deals.adapters.in.web.UserController;
 import promo.bot.beedle_deals.core.usecases.AdminAuthUseCases;
+import promo.bot.beedle_deals.core.usecases.ApiKeyUseCases;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -26,6 +27,9 @@ public class WebConfigTest {
   // Required by SecurityConfig.
   @MockitoBean
   private AdminAuthUseCases auth;
+
+  @MockitoBean
+  private ApiKeyUseCases apiKeys;
 
   @ParameterizedTest
   @ValueSource(strings = { "/index.html", "/login", "/send-deal", "/users/123" })
@@ -49,8 +53,13 @@ public class WebConfigTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = { "/api/v1/unknown", "/assets/missing.js", "/missing.png" })
+  @ValueSource(strings = { "/assets/missing.js", "/missing.png" })
   void shouldReturn404InsteadOfPanel(String route) throws Exception {
     mockMvc.perform(get(route)).andExpect(status().isNotFound());
+  }
+
+  @Test
+  void shouldNotServePanelOnUnknownApiRoute() throws Exception {
+    mockMvc.perform(get("/api/v1/unknown")).andExpect(status().isUnauthorized());
   }
 }

@@ -15,6 +15,7 @@ import promo.bot.beedle_deals.core.domain.AdminUser;
 import promo.bot.beedle_deals.core.exceptions.AlreadyExistsException;
 import promo.bot.beedle_deals.core.exceptions.UnprocessableEntityException;
 import promo.bot.beedle_deals.core.usecases.AdminAuthUseCases;
+import promo.bot.beedle_deals.core.usecases.ApiKeyUseCases;
 import promo.bot.beedle_deals.infra.config.SecurityConfig;
 
 import java.util.Map;
@@ -46,6 +47,9 @@ public class AuthControllerTest {
 
   @MockitoBean
   private AdminAuthUseCases auth;
+
+  @MockitoBean
+  private ApiKeyUseCases apiKeys;
 
   private MockHttpServletRequestBuilder passwordRequest(String route, String password) {
     return post("/api/v1/auth/" + route)

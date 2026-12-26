@@ -5,11 +5,13 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
 import promo.bot.beedle_deals.application.AdminAuthApplication;
+import promo.bot.beedle_deals.application.ApiKeyApplication;
 import promo.bot.beedle_deals.application.DealApplication;
 import promo.bot.beedle_deals.application.GroupApplication;
 import promo.bot.beedle_deals.application.NotificationHistoryApplication;
 import promo.bot.beedle_deals.application.SystemStatusApplication;
 import promo.bot.beedle_deals.core.ports.AdminUserRepositoryPort;
+import promo.bot.beedle_deals.core.ports.ApiKeyRepositoryPort;
 import promo.bot.beedle_deals.core.ports.GroupRepositoryPort;
 import promo.bot.beedle_deals.core.ports.LLMGeneratorPort;
 import promo.bot.beedle_deals.core.ports.NotificationRepositoryPort;
@@ -45,5 +47,10 @@ public class BeanConfiguration {
   @Bean
   public AdminAuthApplication adminAuthApplication(AdminUserRepositoryPort repository, PasswordHasherPort hasher) {
     return new AdminAuthApplication(repository, hasher);
+  }
+
+  @Bean
+  public ApiKeyApplication apiKeyApplication(ApiKeyRepositoryPort repository) {
+    return new ApiKeyApplication(repository);
   }
 }

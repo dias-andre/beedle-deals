@@ -3,6 +3,7 @@ package promo.bot.beedle_deals;
 import org.junit.platform.suite.api.SelectClasses;
 import org.junit.platform.suite.api.Suite;
 import promo.bot.beedle_deals.adapters.in.web.ApiAccessRulesTest;
+import promo.bot.beedle_deals.adapters.in.web.ApiKeyControllerTest;
 import promo.bot.beedle_deals.adapters.in.web.AuthControllerTest;
 import promo.bot.beedle_deals.adapters.in.web.GroupControllerTest;
 import promo.bot.beedle_deals.adapters.in.web.NotificationControllerTest;
@@ -12,6 +13,7 @@ import promo.bot.beedle_deals.adapters.out.DiscordNotificationServiceTest;
 import promo.bot.beedle_deals.adapters.out.db.GroupRepositoryAdapterTest;
 import promo.bot.beedle_deals.adapters.out.db.NotificationRepositoryAdapterTest;
 import promo.bot.beedle_deals.application.AdminAuthApplicationTest;
+import promo.bot.beedle_deals.application.ApiKeyApplicationTest;
 import promo.bot.beedle_deals.application.DealApplicationTest;
 import promo.bot.beedle_deals.application.GroupApplicationTest;
 import promo.bot.beedle_deals.infra.config.DiscordConfigTest;
@@ -31,6 +33,8 @@ import promo.bot.beedle_deals.infra.config.WebConfigTest;
     NotificationRepositoryAdapterTest.class,
     ApiAccessRulesTest.class,
     AdminAuthApplicationTest.class,
+    ApiKeyApplicationTest.class,
+    ApiKeyControllerTest.class,
     AdminUserRepositoryAdapterTest.class,
     GroupRepositoryAdapterTest.class
 })

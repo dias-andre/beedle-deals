@@ -4,12 +4,14 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import promo.bot.beedle_deals.core.domain.DealSender;
 import promo.bot.beedle_deals.core.usecases.ListNotificationsUseCase;
 import promo.bot.beedle_deals.core.usecases.PostDealUseCase;
 import promo.bot.beedle_deals.adapters.in.web.dtos.NotificationDTO;
@@ -36,9 +38,20 @@ public class NotificationController {
   }
 
   @PostMapping
-  public ResponseEntity<String> sendNotification(@Valid @RequestBody SendProductDTO dto) {
-    this.dealUseCase.execute(dto.parseToNotificationRequest());
+  public ResponseEntity<String> sendNotification(@Valid @RequestBody SendProductDTO dto,
+      @AuthenticationPrincipal Object principal) {
+    this.dealUseCase.execute(dto.parseToNotificationRequest(), sender(principal));
 
     return ResponseEntity.ok().body("Notification sent");
+  }
+
+  private static DealSender sender(Object principal) {
+    if (principal instanceof ApiKeyPrincipal apiKey) {
+      return new DealSender(DealSender.Type.API_KEY, apiKey.name());
+    }
+    if (principal instanceof AdminPrincipal admin) {
+      return new DealSender(DealSender.Type.USER, admin.username());
+    }
+    return null;
   }
 }

@@ -14,6 +14,7 @@ import promo.bot.beedle_deals.core.exceptions.AlreadyExistsException;
 import promo.bot.beedle_deals.core.exceptions.ConflictException;
 import promo.bot.beedle_deals.core.exceptions.NotFoundException;
 import promo.bot.beedle_deals.core.usecases.AdminAuthUseCases;
+import promo.bot.beedle_deals.core.usecases.ApiKeyUseCases;
 import promo.bot.beedle_deals.infra.config.SecurityConfig;
 
 import java.time.OffsetDateTime;
@@ -39,6 +40,9 @@ public class UserControllerTest {
 
   @MockitoBean
   private AdminAuthUseCases auth;
+
+  @MockitoBean
+  private ApiKeyUseCases apiKeys;
 
   @BeforeEach
   void setUp() {
