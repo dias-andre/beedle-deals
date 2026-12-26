@@ -15,6 +15,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import promo.bot.beedle_deals.core.domain.GeneratedCopy;
+import promo.bot.beedle_deals.core.domain.LLMStatus;
 import promo.bot.beedle_deals.core.domain.ProductModel;
 import promo.bot.beedle_deals.core.exceptions.UnprocessableEntityException;
 import promo.bot.beedle_deals.core.ports.LLMGeneratorPort;
@@ -84,6 +85,11 @@ public class AnthropicLLMGenerator implements LLMGeneratorPort {
     } catch (Exception e) {
       throw new UnprocessableEntityException("Invalid sales copy returned by the LLM: " + e.getMessage());
     }
+  }
+
+  @Override
+  public LLMStatus status() {
+    return new LLMStatus(!apiKey.isBlank(), model);
   }
 
   private String ask(String systemPrompt, String userPrompt, long maxTokens) {

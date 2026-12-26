@@ -9,9 +9,13 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import promo.bot.beedle_deals.core.domain.BotStatus;
+import promo.bot.beedle_deals.core.domain.LLMStatus;
+import promo.bot.beedle_deals.core.domain.SystemStatus;
 import promo.bot.beedle_deals.core.usecases.AdminAuthUseCases;
 import promo.bot.beedle_deals.core.usecases.ListNotificationsUseCase;
 import promo.bot.beedle_deals.core.usecases.PostDealUseCase;
+import promo.bot.beedle_deals.core.usecases.SystemStatusUseCase;
 import promo.bot.beedle_deals.infra.config.SecurityConfig;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -20,10 +24,11 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static promo.bot.beedle_deals.adapters.in.web.AdminSessions.admin;
 
-@WebMvcTest(controllers = { NotificationController.class, AuthController.class, UserController.class },
+@WebMvcTest(controllers = { NotificationController.class, AuthController.class, UserController.class, StatusController.class },
     properties = { "spring.profiles.active=prod", "MASTER_API_KEY=test-key" })
 @Import(SecurityConfig.class)
 public class ApiAccessRulesTest {
@@ -45,6 +50,9 @@ public class ApiAccessRulesTest {
 
   @MockitoBean
   private AdminAuthUseCases auth;
+
+  @MockitoBean
+  private SystemStatusUseCase systemStatus;
 
   @BeforeEach
   void setUp() {
@@ -96,6 +104,18 @@ public class ApiAccessRulesTest {
   void shouldNotAcceptApiKeyOnUserRoutes() throws Exception {
     mockMvc.perform(get("/api/v1/users").header("X-API-KEY", "test-key")).andExpect(status().isUnauthorized());
     mockMvc.perform(get("/api/v1/users").with(admin())).andExpect(status().isOk());
+  }
+
+  @Test
+  void shouldShowStatusOnlyToPanelUsers() throws Exception {
+    when(systemStatus.get()).thenReturn(new SystemStatus(new BotStatus(true, true, "Beedle", 2),
+        new LLMStatus(true, "some-model"), "prod"));
+
+    mockMvc.perform(get("/api/v1/status").header("X-API-KEY", "test-key")).andExpect(status().isUnauthorized());
+    mockMvc.perform(get("/api/v1/status").with(admin()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.discord.name").value("Beedle"))
+        .andExpect(jsonPath("$.ai.model").value("some-model"));
   }
 
   @Test

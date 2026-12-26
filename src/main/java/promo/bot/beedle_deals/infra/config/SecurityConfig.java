@@ -76,8 +76,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, SETUP).access(apiKeyOnly)
                         .requestMatchers(HttpMethod.POST, LOGIN).permitAll()
                         .requestMatchers("/api/v1/auth/**").hasRole("ADMIN")
-                        // Session only: an API key must not be able to manage panel users.
-                        .requestMatchers("/api/v1/users/**").hasRole("ADMIN")
+                        // Session only: an API key must not manage panel users or read the configuration.
+                        .requestMatchers("/api/v1/users/**", "/api/v1/status").hasRole("ADMIN")
                         .requestMatchers("/api/**").access(adminOrApiKey)
                         .anyRequest().permitAll())
                 .csrf(csrf -> csrf

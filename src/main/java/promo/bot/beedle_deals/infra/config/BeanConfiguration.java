@@ -2,10 +2,13 @@ package promo.bot.beedle_deals.infra.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import promo.bot.beedle_deals.application.AdminAuthApplication;
 import promo.bot.beedle_deals.application.DealApplication;
 import promo.bot.beedle_deals.application.GroupApplication;
 import promo.bot.beedle_deals.application.NotificationHistoryApplication;
+import promo.bot.beedle_deals.application.SystemStatusApplication;
 import promo.bot.beedle_deals.core.ports.AdminUserRepositoryPort;
 import promo.bot.beedle_deals.core.ports.GroupRepositoryPort;
 import promo.bot.beedle_deals.core.ports.LLMGeneratorPort;
@@ -25,6 +28,13 @@ public class BeanConfiguration {
   @Bean
   public NotificationHistoryApplication notificationHistoryApplication(NotificationRepositoryPort repository) {
     return new NotificationHistoryApplication(repository);
+  }
+
+  @Bean
+  public SystemStatusApplication systemStatusApplication(NotificationServicePort notificationService,
+      LLMGeneratorPort llm, Environment environment) {
+    String mode = environment.acceptsProfiles(Profiles.of("prod")) ? "prod" : "dev";
+    return new SystemStatusApplication(notificationService, llm, mode);
   }
 
   @Bean
