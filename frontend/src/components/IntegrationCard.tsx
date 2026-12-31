@@ -3,6 +3,7 @@ import { errorMessage } from '../api/client.ts'
 import {
   isWorking,
   listModels,
+  providers,
   removeIntegration,
   updateIntegration,
   type Integration,
@@ -25,16 +26,13 @@ function ExternalLink({ href, children }: { href: string; children: ReactNode })
 }
 
 interface Service {
-  name: string
   purpose: string
   tokenLabel: string
   steps: ReactNode[]
-  consequence: string
 }
 
 const services: Record<Provider, Service> = {
   DISCORD: {
-    name: 'Discord',
     purpose: 'The bot that posts the deals in your channels.',
     tokenLabel: 'Bot token',
     steps: [
@@ -51,10 +49,8 @@ const services: Record<Provider, Service> = {
         server.
       </>,
     ],
-    consequence: 'The bot goes offline and deals cannot be sent until you save another token.',
   },
   ANTHROPIC: {
-    name: 'Claude AI',
     purpose: 'Writes the title and the description of each post.',
     tokenLabel: 'Anthropic API key',
     steps: [
@@ -66,7 +62,6 @@ const services: Record<Provider, Service> = {
         On the <strong>API keys</strong> page, create a key and copy it. Paste it below.
       </>,
     ],
-    consequence: 'Deals cannot be sent until you save another key.',
   },
 }
 
@@ -102,7 +97,7 @@ function ModelForm({ integration, onSave }: { integration: Integration; onSave: 
 
 export default function IntegrationCard({ integration, onChange }: { integration: Integration; onChange: () => void }) {
   const { provider } = integration
-  const service = services[provider]
+  const service = { ...providers[provider], ...services[provider] }
   const working = isWorking(integration)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')

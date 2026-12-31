@@ -9,6 +9,7 @@ import promo.bot.beedle_deals.core.domain.IntegrationProvider;
 import promo.bot.beedle_deals.core.domain.IntegrationSettings;
 import promo.bot.beedle_deals.core.domain.IntegrationStatus;
 import promo.bot.beedle_deals.core.domain.IntegrationStatus.Source;
+import promo.bot.beedle_deals.core.domain.IntegrationStatus.StoredToken;
 import promo.bot.beedle_deals.core.exceptions.IntegrationUnavailableException;
 import promo.bot.beedle_deals.core.exceptions.UnprocessableEntityException;
 import promo.bot.beedle_deals.core.exceptions.UnreadableSecretException;
@@ -141,7 +142,11 @@ public class IntegrationApplication implements IntegrationUseCases {
     String token = current.settings().token();
     String lastFour = current.source() == Source.NONE ? null : token.substring(Math.max(0, token.length() - 4));
     return new IntegrationStatus(provider, current.source(), lastFour, current.settings().model(),
-        current.problem() != null ? current.problem() : problem == null ? null : problem.message());
+        current.problem() != null ? current.problem() : problem == null ? null : problem.message(),
+        repository.find(provider)
+            .filter(stored -> stored.getEncryptedToken() != null)
+            .map(stored -> new StoredToken(stored.getLastFour(), stored.getUpdatedAt()))
+            .orElse(null));
   }
 
   private Current current(IntegrationProvider provider) {

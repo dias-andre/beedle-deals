@@ -9,6 +9,17 @@ export interface Integration {
   lastFour: string | null
   model: string | null
   problem: string | null
+  // The token saved in the database. Null when the panel saved none.
+  stored: { lastFour: string; updatedAt: string } | null
+}
+
+export const providers: Record<Provider, { name: string; group: 'AI' | 'Bots'; consequence: string }> = {
+  DISCORD: {
+    name: 'Discord',
+    group: 'Bots',
+    consequence: 'The bot goes offline and deals cannot be sent until you save another token.',
+  },
+  ANTHROPIC: { name: 'Claude AI', group: 'AI', consequence: 'Deals cannot be sent until you save another key.' },
 }
 
 export interface AiModel {

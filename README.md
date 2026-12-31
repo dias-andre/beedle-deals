@@ -102,7 +102,7 @@ A moment later, your deal shows up in Discord.
 | Send deal | Fill in a deal and preview the Discord post while you type                  |
 | History   | Browse every deal that was posted                                          |
 | Channels  | See and remove channels; new ones are registered with `/add-channel`       |
-| Integrations | Connect Discord and the AI, and choose the AI model                     |
+| Integrations | Connect Discord and the AI, choose the AI model and manage saved keys   |
 | API keys  | Create and revoke the keys other systems use to send deals                 |
 | Users     | Create and remove users; everyone has the same access                      |
 | Settings  | Change your password and check the current configuration                    |

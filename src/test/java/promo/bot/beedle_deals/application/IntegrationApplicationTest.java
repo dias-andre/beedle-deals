@@ -145,6 +145,18 @@ public class IntegrationApplicationTest {
   }
 
   @Test
+  void shouldTellWhatIsStoredInTheDatabase() {
+    var application = application("env-token-1111", "secret.key");
+    assertNull(application.get(DISCORD).stored());
+    // Only the model is saved, the token stays in the environment.
+    assertNull(application.update(ANTHROPIC, null, "other-model").stored());
+
+    assertEquals("9876", application.update(DISCORD, "panel-token-9876", null).stored().lastFour());
+    // Still listed when the encryption key is lost, so that it can be removed.
+    assertEquals("9876", application("", "another.key").get(DISCORD).stored().lastFour());
+  }
+
+  @Test
   void shouldAskForTheTokenAgainWhenTheKeyWasLost() {
     application().update(DISCORD, "panel-token-9876", null);
 
