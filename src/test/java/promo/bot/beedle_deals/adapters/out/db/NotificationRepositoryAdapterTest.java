@@ -2,7 +2,10 @@ package promo.bot.beedle_deals.adapters.out.db;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -13,6 +16,7 @@ import org.springframework.test.context.ActiveProfiles;
 
 import promo.bot.beedle_deals.core.domain.NotificationModel;
 import promo.bot.beedle_deals.core.domain.ProductModel;
+import promo.bot.beedle_deals.core.exceptions.AlreadyExistsException;
 
 @DataJpaTest
 @Import({ NotificationRepositoryAdapter.class, ProductRepositoryAdapter.class })
@@ -71,6 +75,28 @@ public class NotificationRepositoryAdapterTest {
     assertFalse(notificationAdapter.existsByDeal("some-platform", "1111", 9990));
     assertFalse(notificationAdapter.existsByDeal("some-platform", "2222", 12000));
     assertFalse(notificationAdapter.existsByDeal("other-platform", "1111", 12000));
+  }
+
+  @Test
+  void shouldRejectDuplicatedDealOnSave() {
+    notificationAdapter.save(newNotification("1111", 12000));
+    assertThrows(AlreadyExistsException.class,
+        () -> notificationAdapter.save(newNotification("1111", 12000)));
+  }
+
+  @Test
+  void shouldPageHistoryFromMostRecent() {
+    for (int i = 1; i <= 3; i++) {
+      notificationAdapter.save(newNotification("deal-" + i, 1000));
+    }
+
+    assertEquals(List.of("deal-3", "deal-2"), externalIds(0, 2));
+    assertEquals(List.of("deal-1"), externalIds(2, 2));
+    assertEquals(3, notificationAdapter.count());
+  }
+
+  private List<String> externalIds(int offset, int limit) {
+    return notificationAdapter.findLatest(offset, limit).stream().map(NotificationModel::getExternalId).toList();
   }
 
   @Test

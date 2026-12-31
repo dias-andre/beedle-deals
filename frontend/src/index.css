@@ -1,0 +1,48 @@
+@import "tailwindcss";
+@import "@fontsource-variable/bricolage-grotesque";
+@import "@fontsource-variable/figtree";
+
+@theme {
+  --font-sans: "Figtree Variable", sans-serif;
+  --font-display: "Bricolage Grotesque Variable", sans-serif;
+
+  --color-mist: #f3f6f5;
+  --color-line: #d3ddd9;
+  --color-ink: #14261f;
+  --color-muted: #4f625b;
+  --color-beetle: #0b6b4f;
+  --color-beetle-dark: #08523d;
+  /* Reserved for prices. */
+  --color-tag: #ffd23f;
+  --color-alarm: #b3261e;
+
+  /* Only for what opens in answer to the person. */
+  --animate-appear: appear 160ms ease-out;
+
+  @keyframes appear {
+    from {
+      opacity: 0;
+      translate: 0 0.5rem;
+    }
+  }
+}
+
+@layer base {
+  body {
+    @apply bg-mist font-sans text-ink antialiased;
+  }
+
+  h1,
+  h2 {
+    @apply font-display font-bold tracking-tight text-balance;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-beetle);
+    outline-offset: 2px;
+  }
+}

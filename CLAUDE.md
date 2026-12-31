@@ -8,14 +8,16 @@ Beedle Deals is a bot that receives a product deal over REST and posts it to Dis
 
 ```bash
 ./mvnw test                                      # all tests (H2 in memory, no services needed)
-./mvnw test -Dtest=NotificationControllerTest    # one class
-./mvnw test -Dtest='NotificationControllerTest#shouldReturn200WhenNotificationIsSent'   # one method
-./mvnw clean package -DskipTests                 # build the jar
+./mvnw test -Dtest=AuthControllerTest            # one class
+./mvnw test -Dtest='AuthControllerTest#shouldInvalidateSessionOnLogout'   # one method
+./mvnw clean package -DskipTests                 # build the jar, admin panel included
+./mvnw clean package -DskipTests -DskipFrontend  # build the jar without the panel
 ./run.sh                                         # run locally; loads .env (needs a reachable PostgreSQL)
+./run.sh dev                                     # same, plus the Vite dev server on port 5173
 docker compose up --build                        # app (prod profile) + PostgreSQL
 ```
 
-There is no linter or formatter configured.
+There is no linter or formatter configured for the Java code.
 
 ## Architecture
 
@@ -29,21 +31,42 @@ Domain classes double as JPA entities. Repository adapters use `EntityManager` d
 
 `WebExceptionHandler` maps core exceptions to HTTP statuses, so controllers do not catch them.
 
-`DiscordNotificationService` connects to Discord in its constructor. A test that boots the whole application must mock it.
+### Integrations
+
+Adapters that need a token implement `IntegrationPort` (`DiscordConnection`, `AnthropicLLMGenerator`, `GroqLLMGenerator`). They are created without a token; `IntegrationApplication` reads it from the `integration` table, or from the environment variables when the panel has none, and calls `connect` once the application is up. `connect` checks the token with the service and must leave the previous one in use when it throws: `UnprocessableEntityException` for a refused token, `IntegrationUnavailableException` for a service out of reach, which is retried every minute.
+
+Tokens are encrypted by `AesGcmSecretCipher` with the key of `SECRET_KEY_FILE` and never leave the backend, not even in error messages. A new provider needs an adapter, a value in `IntegrationProvider`, an entry in `IntegrationConfig` and an entry in `providers` (`api/integrations.ts`), `services.tsx` and `icons.ts`. `LLMRouter` is the `LLMGeneratorPort` that use cases receive, and sends each request to the AI chosen in the panel (the only `active` row of type `LLM`), or to the first configured one. Prompts and answer parsing are shared in `LlmTexts`.
+
+In `dev` without a Discord token, `SampleDataConfig` fills an empty database with fictional channels and deals. A test that boots the whole application must leave the tokens out, or it connects to Discord.
 
 ### Deal flow (`DealApplication.execute`)
 
-Find the channel registered with `/add-channel` → ask the LLM for a canonical slug of the product name → reject if the same platform, external id and price were already notified (409) → reuse the product with that slug, or create it with LLM-generated copy → save the notification → send the Discord embed.
+Find the channel registered with `/add-channel` → ask the LLM for a canonical slug of the product name → reject if the same platform, external id and price were already notified (409) → reuse the product with that slug, or create it with LLM-generated copy → save the notification → send the Discord embed and wait for Discord to accept it (a refusal rolls everything back).
 
 The slug call happens on every request; the copy is generated only once per product.
 
 ## Database
 
-Flyway migrations live in `src/main/resources/db/migration` and are run by `FlywayConfig`. Tests disable Flyway and let Hibernate create the schema from the entities, so a broken migration does not fail the test suite.
+Flyway migrations live in `src/main/resources/db/migration` and are run by `FlywayConfig`. Tests disable Flyway and let Hibernate create the schema from the entities, so constraints must be declared in both places and a broken migration does not fail the test suite.
 
 ## Authentication
 
-In the `prod` profile, `ApiKeyInterceptor` (registered by `infra/config/WebConfig`) requires the `X-API-KEY` header, matching `MASTER_API_KEY`, on every `/api/**` route. Other profiles leave the API open.
+Rules live in `infra/config/SecurityConfig`:
+
+| Routes (`/api/v1`) | `prod` profile |
+|---|---|
+| `POST /auth/setup` | setup code in the body |
+| `POST /auth/login` | open |
+| `POST /notifications`, `GET /groups` | session or `X-API-KEY` |
+| everything else under `/api` | session |
+
+Outside `prod` no API key is required, but session routes stay protected. CSRF applies to session requests and to `setup`/`login`, not to API key clients. `setup` only works while there are no users, with a code that is generated on every start and logged by `SetupLinkLogger`; logged in users create the others, all with the same access.
+
+API keys belong to external systems, not to users. They are created in the panel, only their SHA-256 is stored (`api_key` table), and `ApiKeyAuthenticationFilter` authenticates them with the `API_KEY` role. A valid key on a session route gets a 403.
+
+The session holds an `AdminPrincipal` with the user's `session_version`, which `SessionRevocationFilter` checks against the database on every `/api` request. Changing the password increments it, and removing the user makes it unmatchable, so both revoke open sessions.
+
+In `@WebMvcTest`, add `@Import(SecurityConfig.class)`, otherwise Spring's default security applies, and mock `AdminAuthUseCases` and `ApiKeyUseCases`, which it needs. Use `AdminSessions.admin()` for a logged in request; `user(...)` is rejected as a revoked session. `csrf()` from spring-security-test swaps the CSRF token repository of the cached context, so tests that assert on the `XSRF-TOKEN` cookie need a fresh context.
 
 ## Tests
 
@@ -51,10 +74,23 @@ In the `prod` profile, `ApiKeyInterceptor` (registered by `infra/config/WebConfi
 
 ## Admin panel
 
-`TODO.md` is the phased roadmap. `frontend/` is only a placeholder: the panel's structure and UI design have not been decided yet, so do not make those choices without asking.
+`TODO.md` is the phased roadmap. `frontend/` is a React + TypeScript + Vite app styled with Tailwind only, organized by type (`api`, `components`, `pages`, `routes`), with the interface in English. Screen data is loaded with `hooks/useResource`, and a 401 anywhere sends the user back to `/login`.
+
+The visual design is built around the price tag: colors and fonts are tokens in `src/index.css`, and the yellow `tag` color is reserved for prices (`PriceTag`). `DiscordPreview` must match the embed built by `DiscordNotificationService`.
+
+```bash
+cd frontend
+npm run dev     # proxies /api to localhost:8080
+npm run build   # type check + production build
+npm run lint    # oxlint
+```
+
+In production the panel is served by Spring Boot from the same jar. The `frontend-maven-plugin` downloads the Node version pinned in `pom.xml` and builds the panel into `target/classes/static` during `prepare-package`, so `test` and `spring-boot:run` do not build it. A panel left there by an earlier `package` is still served on port 8080, outdated; use port 5173 in development. `WebConfig` serves the files and answers the panel's routes with `index.html`; unknown `/api` routes (401 without a session) and missing files stay a 404. `/api-keys` is a screen, so match the API by `/api/`, with the final slash.
+
+All API calls go through `src/api/client.ts`, which sends the session cookie and the CSRF header.
 
 ## Docs and CI
 
 `README.md` is user-facing, written in English, and documents the environment variables (see also `.env.example`).
 
-GitHub Actions runs tests on pushes and PRs to `main`. Every push to `main` or a `v*` tag also publishes a Docker image to `ghcr.io/dias-andre/beedle`; only `v*` tags move `latest`.
+GitHub Actions runs the tests and builds the jar on pushes and PRs to `main`. Every push to `main` or a `v*` tag also publishes a Docker image to `ghcr.io/dias-andre/beedle`; only `v*` tags move `latest`.

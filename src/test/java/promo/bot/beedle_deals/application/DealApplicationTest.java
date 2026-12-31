@@ -6,6 +6,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import promo.bot.beedle_deals.core.domain.DealSender;
 import promo.bot.beedle_deals.core.domain.GroupModel;
 import promo.bot.beedle_deals.core.domain.NotificationRequestData;
 import promo.bot.beedle_deals.core.domain.ProductModel;
@@ -28,6 +29,8 @@ import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 public class DealApplicationTest {
+  private static final DealSender SENDER = new DealSender(DealSender.Type.API_KEY, "scraper");
+
   @Mock
   private GroupRepositoryPort groupRepository;
 
@@ -75,16 +78,19 @@ public class DealApplicationTest {
     when(groupRepository.getGroupByExternalId(groupId)).thenReturn(Optional.of(group));
     when(llmGenerator.generateCanonicalSlug("AirPods Pro 2")).thenReturn("airpods-pro-2");
     when(productRepository.getByCanonicalSlug("airpods-pro-2")).thenReturn(Optional.of(validProduct));
-    dealApplication.execute(notificationRequestData);
+    dealApplication.execute(notificationRequestData, SENDER);
 
     verify(notificationService).sendNotification(any(), eq(group));
+    verify(notificationRepository).save(argThat(saved -> groupId.equals(saved.getChannelExternalId())
+        && "deals-group".equals(saved.getChannelName())
+        && saved.getSenderType() == DealSender.Type.API_KEY && "scraper".equals(saved.getSenderName())));
   }
 
   @Test
   void shouldThrowWhenGroupIdIsEmpty() {
     var invalidRequest = notificationRequestData;
     invalidRequest.setExternalGroupId("");
-    assertThrows(UnprocessableEntityException.class, () -> dealApplication.execute(invalidRequest));
+    assertThrows(UnprocessableEntityException.class, () -> dealApplication.execute(invalidRequest, SENDER));
     verifyNoInteractions(notificationService);
     verifyNoInteractions(groupRepository);
   }
@@ -95,7 +101,7 @@ public class DealApplicationTest {
     invalidRequest.setExternalGroupId("unknown");
     when(groupRepository.getGroupByExternalId("unknown")).thenReturn(Optional.empty());
 
-    assertThrows(NotificationDeliveryException.class, () -> dealApplication.execute(invalidRequest));
+    assertThrows(NotificationDeliveryException.class, () -> dealApplication.execute(invalidRequest, SENDER));
     verify(notificationService, never()).sendNotification(any(), any());
   }
 
@@ -106,7 +112,7 @@ public class DealApplicationTest {
     when(llmGenerator.generateCanonicalSlug("AirPods Pro 2")).thenReturn("airpods-pro-2");
     when(notificationRepository.existsByDeal("some-platform", "airpods-pro-2", 12000)).thenReturn(true);
 
-    assertThrows(AlreadyExistsException.class, () -> dealApplication.execute(notificationRequestData));
+    assertThrows(AlreadyExistsException.class, () -> dealApplication.execute(notificationRequestData, SENDER));
 
     verify(notificationRepository, never()).save(any());
     verify(productRepository, never()).create(any());

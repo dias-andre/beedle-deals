@@ -25,8 +25,12 @@ services:
     environment:
       - DB_URL=postgresql://db:5432/beedle_deals
       - APP_MODE=prod
+    volumes:
+      - app_data:/app/data
     depends_on:
       db:
         condition: service_healthy
 volumes:
   pg_data:
+  # Key that encrypts the Discord and AI tokens. Back it up apart from the database.
+  app_data:

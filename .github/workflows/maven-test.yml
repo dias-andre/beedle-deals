@@ -24,8 +24,8 @@ jobs:
       - name: Install Project Dependencies
         run: mvn -B dependency:go-offline
 
-      - name: Run Tests
-        run: mvn -B test
+      - name: Run Tests and Build
+        run: mvn -B verify
 
   docker-publish:
     needs: build-and-test

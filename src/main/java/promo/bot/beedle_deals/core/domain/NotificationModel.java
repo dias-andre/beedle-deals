@@ -7,12 +7,15 @@ import com.github.f4b6a3.uuid.UuidCreator;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import lombok.AllArgsConstructor;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
@@ -20,7 +23,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Entity
-@Table(name = "notifications")
+@Table(name = "notifications", uniqueConstraints = @UniqueConstraint(name = "unique_platform_deal",
+    columnNames = { "platform", "external_id", "price_in_cents" }))
 @AllArgsConstructor
 @NoArgsConstructor
 @Getter
@@ -41,6 +45,19 @@ public class NotificationModel {
   private String imageUrl;
   private Integer priceInCents;
   private Integer discountPercent;
+
+  // Copied from the channel, so that the history survives its removal.
+  @Column(updatable = false)
+  private String channelExternalId;
+  @Column(updatable = false)
+  private String channelName;
+
+  // Copied too. Null when the sender is unknown.
+  @Enumerated(EnumType.STRING)
+  @Column(updatable = false, length = 20)
+  private DealSender.Type senderType;
+  @Column(updatable = false, length = 50)
+  private String senderName;
 
   @Column(updatable = false, nullable = false)
   private OffsetDateTime notifiedAt;

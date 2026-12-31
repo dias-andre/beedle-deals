@@ -4,6 +4,7 @@ import java.text.Normalizer;
 import java.util.Locale;
 
 import jakarta.transaction.Transactional;
+import promo.bot.beedle_deals.core.domain.DealSender;
 import promo.bot.beedle_deals.core.domain.NotificationModel;
 import promo.bot.beedle_deals.core.domain.NotificationRequestData;
 import promo.bot.beedle_deals.core.domain.ProductModel;
@@ -36,7 +37,7 @@ public class DealApplication implements PostDealUseCase {
 
   @Override
   @Transactional
-  public void execute(NotificationRequestData notificationData) {
+  public void execute(NotificationRequestData notificationData, DealSender sender) {
     if (notificationData.getExternalGroupId().isEmpty()) {
       throw new UnprocessableEntityException("The externalGroupId must be a valid string");
     }
@@ -81,6 +82,13 @@ public class DealApplication implements PostDealUseCase {
     payload.setImageUrl(notificationData.getImageUrl());
     payload.setPriceInCents(notificationData.getPriceInCents());
     payload.setDiscountPercent(notificationData.getDiscountPercent());
+    payload.setChannelExternalId(gpFound.getExternalId());
+    payload.setChannelName(gpFound.getName());
+    if (sender != null) {
+      payload.setSenderType(sender.type());
+      payload.setSenderName(sender.name());
+    }
+    // Saved first so that a duplicate fails before the post; a failed post rolls the transaction back.
     this.notificationRepository.save(payload);
     this.notificationService.sendNotification(payload, gpFound);
   }

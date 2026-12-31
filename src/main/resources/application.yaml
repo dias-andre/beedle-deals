@@ -3,3 +3,11 @@ spring:
     name: beedle-deals
   profiles:
     active: ${APP_MODE:dev}
+
+server:
+  servlet:
+    session:
+      cookie:
+        http-only: true
+        secure: true
+        same-site: strict
