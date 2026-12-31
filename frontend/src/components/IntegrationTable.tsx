@@ -9,7 +9,6 @@ import {
   updateIntegration,
   type Group,
   type Integration,
-  type Provider,
 } from '../api/integrations.ts'
 import { formatDate } from '../format.ts'
 import { useResource } from '../hooks/useResource.ts'
@@ -176,10 +175,11 @@ export default function IntegrationTable({
   integrations: Integration[]
   onChange: () => void
 }) {
-  const [adding, setAdding] = useState<Provider[] | null>(null)
+  const [adding, setAdding] = useState(false)
   const inGroup = integrations.filter((item) => providers[item.provider].group === group)
   const configured = inGroup.filter(isConfigured)
-  const missing = inGroup.filter((item) => !isConfigured(item)).map((item) => item.provider)
+  // With a single service that already has a key, there is only Replace, on its row.
+  const canAdd = inGroup.length > 1 || configured.length === 0
 
   return (
     <section className="space-y-3">
@@ -188,8 +188,8 @@ export default function IntegrationTable({
           <h2 className="text-xl">{titles[group]}</h2>
           <p className="text-muted">{purposes[group]}</p>
         </div>
-        {missing.length > 0 && (
-          <Button onClick={() => setAdding(missing)}>
+        {canAdd && (
+          <Button onClick={() => setAdding(true)}>
             <Plus aria-hidden className="size-5" />
             Add key
           </Button>
@@ -219,7 +219,14 @@ export default function IntegrationTable({
           </table>
         )}
       </div>
-      {adding && <KeyDialog options={adding} onSaved={onChange} onClose={() => setAdding(null)} />}
+      {adding && (
+        <KeyDialog
+          options={inGroup.map((item) => item.provider)}
+          configured={configured.map((item) => item.provider)}
+          onSaved={onChange}
+          onClose={() => setAdding(false)}
+        />
+      )}
     </section>
   )
 }

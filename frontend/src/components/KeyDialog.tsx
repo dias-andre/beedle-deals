@@ -11,17 +11,19 @@ import { instructions } from './services.tsx'
 import { useToast } from './toastContext.ts'
 
 interface Props {
-  // More than one lets the person choose the service.
+  // Every service that can be chosen. The first one starts selected.
   options: Provider[]
+  // Those that already have a key, which a new one replaces.
+  configured?: Provider[]
   replacing?: boolean
   onSaved: () => void
   onClose: () => void
 }
 
 /** Tests a key with its service and saves it only when accepted. */
-export default function KeyDialog({ options, replacing, onSaved, onClose }: Props) {
+export default function KeyDialog({ options, configured = [], replacing, onSaved, onClose }: Props) {
   const notify = useToast()
-  const [provider, setProvider] = useState(options[0])
+  const [provider, setProvider] = useState(options.find((option) => !configured.includes(option)) ?? options[0])
   const [token, setToken] = useState('')
   const [visible, setVisible] = useState(false)
   const [error, setError] = useState('')
@@ -35,7 +37,7 @@ export default function KeyDialog({ options, replacing, onSaved, onClose }: Prop
     setChecking(true)
     try {
       await updateIntegration(provider, { token })
-      notify(`${name} accepted the key. It is already in use.`)
+      notify(`${name} accepted the key. It is saved.`)
       onSaved()
       onClose()
     } catch (failure) {
@@ -47,7 +49,7 @@ export default function KeyDialog({ options, replacing, onSaved, onClose }: Prop
   return (
     <Modal title={replacing ? `Replace the ${name} key` : 'Add key'} onClose={onClose}>
       <form className="space-y-5" onSubmit={handleSubmit}>
-        {options.length > 1 && (
+        {!replacing && (
           <fieldset className="grid grid-cols-2 gap-3">
             <legend className="mb-1.5 font-medium">Service</legend>
             {options.map((option) => {
@@ -69,11 +71,17 @@ export default function KeyDialog({ options, replacing, onSaved, onClose }: Prop
                     }}
                   />
                   <Icon aria-hidden className="size-5" />
-                  {providers[option].name}
+                  <span>
+                    {providers[option].name}
+                    {configured.includes(option) && <span className="block text-sm font-normal text-muted">Has a key</span>}
+                  </span>
                 </label>
               )
             })}
           </fieldset>
+        )}
+        {!replacing && configured.includes(provider) && (
+          <p className="text-sm font-medium">The new key replaces the current one of {name}.</p>
         )}
         <ol className="list-decimal space-y-2 pl-5 text-sm">
           {steps.map((step, index) => (
