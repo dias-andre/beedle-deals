@@ -4,7 +4,6 @@ import { errorMessage } from '../api/client.ts'
 import { providers, updateIntegration, type Provider } from '../api/integrations.ts'
 import Button from './Button.tsx'
 import { inputClass, Label } from './Field.tsx'
-import { providerIcons } from './icons.ts'
 import { ErrorMessage } from './Message.tsx'
 import Modal from './Modal.tsx'
 import { instructions } from './services.tsx'
@@ -50,35 +49,24 @@ export default function KeyDialog({ options, configured = [], replacing, onSaved
     <Modal title={replacing ? `Replace the ${name} key` : 'Add key'} onClose={onClose}>
       <form className="space-y-5" onSubmit={handleSubmit}>
         {!replacing && (
-          <fieldset className="grid grid-cols-2 gap-3">
-            <legend className="mb-1.5 font-medium">Service</legend>
-            {options.map((option) => {
-              const Icon = providerIcons[option]
-              return (
-                <label
-                  key={option}
-                  className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-md border border-line px-3 font-semibold hover:border-muted has-checked:border-beetle has-checked:bg-beetle/10 has-focus-visible:outline-2 has-focus-visible:outline-beetle"
-                >
-                  <input
-                    type="radio"
-                    name="provider"
-                    className="sr-only"
-                    checked={option === provider}
-                    onChange={() => {
-                      setProvider(option)
-                      setToken('')
-                      setError('')
-                    }}
-                  />
-                  <Icon aria-hidden className="size-5" />
-                  <span>
-                    {providers[option].name}
-                    {configured.includes(option) && <span className="block text-sm font-normal text-muted">Has a key</span>}
-                  </span>
-                </label>
-              )
-            })}
-          </fieldset>
+          <Label text="Service">
+            <select
+              className={inputClass}
+              value={provider}
+              onChange={(event) => {
+                setProvider(event.target.value as Provider)
+                setToken('')
+                setError('')
+              }}
+            >
+              {options.map((option) => (
+                <option key={option} value={option}>
+                  {providers[option].name}
+                  {configured.includes(option) && ' (has a key)'}
+                </option>
+              ))}
+            </select>
+          </Label>
         )}
         {!replacing && configured.includes(provider) && (
           <p className="text-sm font-medium">The new key replaces the current one of {name}.</p>
