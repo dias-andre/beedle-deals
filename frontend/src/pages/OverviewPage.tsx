@@ -106,12 +106,12 @@ export default function OverviewPage() {
         }
       >
         {status.data && <BotStatusLine status={status.data} />}
-        {status.data && !(status.data.discord.configured && status.data.ai.configured) && (
+        {status.data && !(status.data.bots.total > 0 && status.data.ai.configured) && (
           <Link to="/integrations" className={linkClass}>
             Finish the configuration
           </Link>
         )}
-        {status.error && <ErrorMessage>Could not check the bot: {status.error}</ErrorMessage>}
+        {status.error && <ErrorMessage>Could not check the bots: {status.error}</ErrorMessage>}
       </PageHeader>
       <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_14rem] xl:gap-10">
         <section className="rounded-lg bg-white p-5 sm:p-6">
@@ -123,9 +123,9 @@ export default function OverviewPage() {
             title="Channels"
             to="/channels"
             linkLabel="Manage channels"
-            names={channels.data?.map((channel) => `#${channel.name}`)}
+            names={channels.data?.map((channel) => `#${channel.name} (${channel.botName})`)}
             error={channels.error}
-            empty={<p className="text-muted">Run /add-channel in Discord to register one.</p>}
+            empty={<p className="text-muted">Run /add-channel (on Telegram, /add_channel) in a channel to register it.</p>}
           />
           <NameList
             title="Users"

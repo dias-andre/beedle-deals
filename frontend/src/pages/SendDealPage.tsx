@@ -2,21 +2,22 @@ import { Send } from 'lucide-react'
 import { useState, type ChangeEvent, type SubmitEvent } from 'react'
 import { listChannels } from '../api/channels.ts'
 import { errorMessage } from '../api/client.ts'
-import { CATEGORIES, sendDeal } from '../api/deals.ts'
+import { CATEGORIES, sendDeal, type DeliveryResult } from '../api/deals.ts'
 import { getStatus } from '../api/status.ts'
 import BotStatusLine from '../components/BotStatusLine.tsx'
 import Button from '../components/Button.tsx'
+import ChannelPicker from '../components/ChannelPicker.tsx'
+import DeliveryResults from '../components/DeliveryResults.tsx'
 import DiscordPreview from '../components/DiscordPreview.tsx'
 import Field, { inputClass, Label } from '../components/Field.tsx'
-import { ErrorMessage, SuccessMessage } from '../components/Message.tsx'
+import { ErrorMessage } from '../components/Message.tsx'
 import PageHeader from '../components/PageHeader.tsx'
 import { useResource } from '../hooks/useResource.ts'
 
 const EMPTY = {
-  channel: '',
   name: '',
   category: CATEGORIES[0].value,
-  platform: '',
+  store: '',
   externalId: '',
   affiliateUrl: '',
   imageUrl: '',
@@ -29,11 +30,12 @@ export default function SendDealPage() {
   const channels = useResource(listChannels)
   const [form, setForm] = useState(EMPTY)
   const [error, setError] = useState('')
-  const [sentTo, setSentTo] = useState('')
+  const [selected, setSelected] = useState<string[]>([])
+  const [results, setResults] = useState<DeliveryResult[] | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
-  const channelName = channels.data?.find((channel) => channel.externalId === form.channel)?.name ?? ''
-  const discordMissing = status.data?.discord.configured === false
+  const first = channels.data?.find((channel) => channel.id === selected[0])
+  const botMissing = status.data?.bots.total === 0
 
   const bind = (name: keyof typeof EMPTY) => ({
     name,
@@ -45,12 +47,12 @@ export default function SendDealPage() {
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     setError('')
-    setSentTo('')
+    setResults(null)
     setSubmitting(true)
     try {
-      await sendDeal({
-        platform: form.platform.trim(),
-        externalGroupId: form.channel,
+      const { deliveries } = await sendDeal({
+        store: form.store.trim(),
+        channelIds: selected,
         product: {
           name: form.name.trim(),
           externalId: form.externalId.trim() || undefined,
@@ -61,9 +63,9 @@ export default function SendDealPage() {
           discountPercent: Number(form.discount),
         },
       })
-      setSentTo(channelName)
-      // Deals usually come in batches for the same channel and store.
-      setForm({ ...EMPTY, channel: form.channel, category: form.category, platform: form.platform })
+      setResults(deliveries)
+      // Deals usually come in batches for the same channels and store.
+      setForm({ ...EMPTY, category: form.category, store: form.store })
     } catch (failure) {
       setError(errorMessage(failure))
     } finally {
@@ -73,24 +75,10 @@ export default function SendDealPage() {
 
   return (
     <>
-      <PageHeader title="Send deal">{discordMissing && status.data && <BotStatusLine status={status.data} />}</PageHeader>
+      <PageHeader title="Send deal">{botMissing && status.data && <BotStatusLine status={status.data} />}</PageHeader>
       <div className="grid items-start gap-10 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <form className="space-y-5" onSubmit={handleSubmit}>
-          <Label
-            text="Channel"
-            hint={channels.data?.length === 0 ? 'No channels yet. Run /add-channel in Discord to register one.' : undefined}
-          >
-            <select className={inputClass} required {...bind('channel')}>
-              <option value="" disabled>
-                Choose a channel
-              </option>
-              {channels.data?.map((channel) => (
-                <option key={channel.externalId} value={channel.externalId}>
-                  #{channel.name}
-                </option>
-              ))}
-            </select>
-          </Label>
+          <ChannelPicker channels={channels.data ?? []} selected={selected} onChange={setSelected} />
           {channels.error && <ErrorMessage>{channels.error}</ErrorMessage>}
           <Field label="Product name" required {...bind('name')} />
           <div className="grid gap-5 sm:grid-cols-2">
@@ -109,7 +97,7 @@ export default function SendDealPage() {
                 ))}
               </select>
             </Label>
-            <Field label="Store" placeholder="mercadolivre" required {...bind('platform')} />
+            <Field label="Store" placeholder="mercadolivre" required {...bind('store')} />
           </div>
           <Field
             label="Product ID in the store (optional)"
@@ -117,8 +105,8 @@ export default function SendDealPage() {
             {...bind('externalId')}
           />
           {error && <ErrorMessage>{error}</ErrorMessage>}
-          {sentTo && <SuccessMessage>Deal sent to #{sentTo}</SuccessMessage>}
-          <Button disabled={submitting || discordMissing}>
+          {results && <DeliveryResults results={results} />}
+          <Button disabled={submitting || botMissing || selected.length === 0}>
             <Send aria-hidden className="size-4" />
             {submitting ? 'Sending…' : 'Send deal'}
           </Button>
@@ -126,8 +114,8 @@ export default function SendDealPage() {
         <section className="xl:sticky xl:top-10">
           <h2 className="mb-3 text-xl">Preview</h2>
           <DiscordPreview
-            botName={status.data?.discord.name ?? 'Beedle'}
-            channelName={channelName}
+            botName={first?.botName ?? 'Beedle'}
+            channelName={first?.name ?? ''}
             affiliateUrl={form.affiliateUrl}
             imageUrl={form.imageUrl}
           />

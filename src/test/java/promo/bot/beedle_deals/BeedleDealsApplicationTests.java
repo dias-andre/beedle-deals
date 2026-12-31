@@ -1,52 +1,53 @@
 package promo.bot.beedle_deals;
 
+import promo.bot.beedle_deals.ai.GroqLLMGeneratorTest;
+import promo.bot.beedle_deals.bot.discord.DiscordBotSessionTest;
+import promo.bot.beedle_deals.bot.telegram.TelegramPlatformTest;
+import promo.bot.beedle_deals.config.WebConfigTest;
+import promo.bot.beedle_deals.controller.ApiAccessRulesTest;
+import promo.bot.beedle_deals.controller.ApiKeyControllerTest;
+import promo.bot.beedle_deals.controller.AuthControllerTest;
+import promo.bot.beedle_deals.controller.GroupControllerTest;
+import promo.bot.beedle_deals.controller.IntegrationControllerTest;
+import promo.bot.beedle_deals.controller.NotificationControllerTest;
+import promo.bot.beedle_deals.controller.UserControllerTest;
+import promo.bot.beedle_deals.repository.AdminUserRepositoryTest;
+import promo.bot.beedle_deals.repository.DeliveryRepositoryTest;
+import promo.bot.beedle_deals.repository.GroupRepositoryTest;
+import promo.bot.beedle_deals.security.SecretCipherTest;
+import promo.bot.beedle_deals.service.AdminAuthServiceTest;
+import promo.bot.beedle_deals.service.ApiKeyServiceTest;
+import promo.bot.beedle_deals.service.BotServiceTest;
+import promo.bot.beedle_deals.service.DealServiceTest;
+import promo.bot.beedle_deals.service.GroupServiceTest;
+import promo.bot.beedle_deals.service.IntegrationServiceTest;
 import org.junit.platform.suite.api.SelectClasses;
 import org.junit.platform.suite.api.Suite;
-import promo.bot.beedle_deals.adapters.in.web.ApiAccessRulesTest;
-import promo.bot.beedle_deals.adapters.in.web.ApiKeyControllerTest;
-import promo.bot.beedle_deals.adapters.in.web.AuthControllerTest;
-import promo.bot.beedle_deals.adapters.in.web.GroupControllerTest;
-import promo.bot.beedle_deals.adapters.in.web.NotificationControllerTest;
-import promo.bot.beedle_deals.adapters.in.web.UserControllerTest;
-import promo.bot.beedle_deals.adapters.in.web.IntegrationControllerTest;
-import promo.bot.beedle_deals.adapters.out.AesGcmSecretCipherTest;
-import promo.bot.beedle_deals.adapters.out.DiscordConnectionTest;
-import promo.bot.beedle_deals.application.IntegrationApplicationTest;
-import promo.bot.beedle_deals.adapters.out.GroqLLMGeneratorTest;
-import promo.bot.beedle_deals.adapters.out.db.AdminUserRepositoryAdapterTest;
-import promo.bot.beedle_deals.adapters.out.DiscordNotificationServiceTest;
-import promo.bot.beedle_deals.adapters.out.db.GroupRepositoryAdapterTest;
-import promo.bot.beedle_deals.adapters.out.db.NotificationRepositoryAdapterTest;
-import promo.bot.beedle_deals.application.AdminAuthApplicationTest;
-import promo.bot.beedle_deals.application.ApiKeyApplicationTest;
-import promo.bot.beedle_deals.application.DealApplicationTest;
-import promo.bot.beedle_deals.application.GroupApplicationTest;
-import promo.bot.beedle_deals.infra.config.ApplicationContextTest;
-import promo.bot.beedle_deals.infra.config.WebConfigTest;
 
 @Suite
 @SelectClasses({
-    DealApplicationTest.class,
-    GroupApplicationTest.class,
+    DealServiceTest.class,
+    GroupServiceTest.class,
     NotificationControllerTest.class,
     AuthControllerTest.class,
     UserControllerTest.class,
     GroupControllerTest.class,
     WebConfigTest.class,
     ApplicationContextTest.class,
-    AesGcmSecretCipherTest.class,
-    DiscordConnectionTest.class,
+    SecretCipherTest.class,
+    DiscordBotSessionTest.class,
+    BotServiceTest.class,
+    TelegramPlatformTest.class,
     GroqLLMGeneratorTest.class,
-    IntegrationApplicationTest.class,
+    IntegrationServiceTest.class,
     IntegrationControllerTest.class,
-    DiscordNotificationServiceTest.class,
-    NotificationRepositoryAdapterTest.class,
+    DeliveryRepositoryTest.class,
     ApiAccessRulesTest.class,
-    AdminAuthApplicationTest.class,
-    ApiKeyApplicationTest.class,
+    AdminAuthServiceTest.class,
+    ApiKeyServiceTest.class,
     ApiKeyControllerTest.class,
-    AdminUserRepositoryAdapterTest.class,
-    GroupRepositoryAdapterTest.class
+    AdminUserRepositoryTest.class,
+    GroupRepositoryTest.class
 })
 class BeedleDealsApplicationTests {
   // RunsAllTests

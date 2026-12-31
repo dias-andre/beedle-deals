@@ -63,7 +63,7 @@ Uma instância continua sendo um bot, com uma única `MASTER_API_KEY` no `.env`.
 
 Em aberto:
 
-- [ ] Decidir se a mesma oferta pode ir para mais de um canal (hoje a duplicidade é global e responde 409)
+- [x] A mesma oferta pode ir para vários canais, uma vez em cada (Fase 11)
 - [ ] Decidir se o post do Discord mostra preço e desconto (hoje não mostra); se sim, atualizar também a prévia em `/send-deal`
 - [ ] Decidir se o Swagger fica desligado em `prod` (hoje abre sem login)
 - [x] Falhas do Discord: o envio espera a confirmação e, se o Discord recusar, nada é registrado no histórico
@@ -169,3 +169,14 @@ Em aberto:
 
 - [x] Segundo provedor de IA (Groq) e roteador do `LLMGeneratorPort`, com a escolha pelo painel
 - [ ] Com tokens reais, testar pelo painel: conectar o Discord, trocar o token, escolher o modelo e enviar uma oferta
+
+## Fase 11 — Vários bots e reenvio
+
+- [x] Tabela `bot`, cada um com token e canais próprios; migration `V12`
+- [x] Separar o deal (`deal`) de cada envio (`delivery`) e permitir vários destinos
+- [x] Reenviar um deal do histórico com a mesma mensagem
+- [x] Painel: tabela de bots, escolha de destinos e **Send again**
+- [x] Adapter experimental do Telegram, sem teste real
+- [ ] Com um token real, testar pelo painel: adicionar dois bots, `/add-channel`, enviar a vários canais e reenviar
+- [ ] Testar o Telegram com um bot real antes de tirar o aviso de experimental
+

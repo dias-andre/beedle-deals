@@ -60,6 +60,11 @@ export async function apiGet<T>(path: string): Promise<T> {
   return (await apiRequest(path)).json()
 }
 
+/** A POST whose answer matters. */
+export async function apiSend<T>(path: string, body: unknown): Promise<T> {
+  return (await apiRequest(path, { method: 'POST', body })).json()
+}
+
 export function errorMessage(failure: unknown) {
   return failure instanceof ApiError ? failure.message : 'Could not reach the server. Check that the API is running.'
 }

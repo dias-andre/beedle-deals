@@ -1,5 +1,5 @@
-import { CircleCheck, LoaderCircle, PencilLine, Plus, RefreshCw, Trash2 } from 'lucide-react'
-import { useCallback, useState, type ReactNode } from 'react'
+import { CircleCheck, PencilLine, Plus, RefreshCw, Trash2 } from 'lucide-react'
+import { useCallback, useState } from 'react'
 import { errorMessage } from '../api/client.ts'
 import {
   activateIntegration,
@@ -8,7 +8,6 @@ import {
   providers,
   removeIntegration,
   updateIntegration,
-  type Group,
   type Integration,
 } from '../api/integrations.ts'
 import { formatDate } from '../format.ts'
@@ -16,12 +15,12 @@ import { useResource } from '../hooks/useResource.ts'
 import Button from './Button.tsx'
 import ConfirmDialog from './ConfirmDialog.tsx'
 import { inputClass } from './Field.tsx'
+import IconButton from './IconButton.tsx'
 import { providerIcons } from './icons.ts'
 import KeyDialog from './KeyDialog.tsx'
+import StatusDot from './StatusDot.tsx'
 import { useToast } from './toastContext.ts'
 
-const titles = { AI: 'AI', Bots: 'Bots' }
-const purposes = { AI: 'Writes the title and the description of each post.', Bots: 'Posts the deals in your channels.' }
 const isConfigured = (item: Integration) => item.source !== 'NONE' || item.stored !== null
 
 function ModelSelect({ integration, onChange }: { integration: Integration; onChange: () => void }) {
@@ -65,28 +64,10 @@ function ModelSelect({ integration, onChange }: { integration: Integration; onCh
   )
 }
 
-function Status({ integration }: { integration: Integration }) {
-  const working = isWorking(integration)
-  return (
-    <span className="inline-flex items-center gap-2">
-      <span aria-hidden className={`size-2.5 rounded-full ${working ? 'bg-beetle' : 'border-2 border-alarm'}`} />
-      {working ? 'Working' : 'Not working'}
-    </span>
-  )
-}
-
-function IconButton({ label, busy, onClick, children }: { label: string; busy?: boolean; onClick: () => void; children: ReactNode }) {
-  return (
-    <Button type="button" variant="secondary" aria-label={label} title={label} disabled={busy} onClick={onClick}>
-      {busy ? <LoaderCircle aria-hidden className="size-4 animate-spin" /> : children}
-    </Button>
-  )
-}
-
 function Row({ integration, onChange }: { integration: Integration; onChange: () => void }) {
   const notify = useToast()
   const { provider, source, stored, problem } = integration
-  const { name, group, consequence } = providers[provider]
+  const { name, consequence } = providers[provider]
   const Icon = providerIcons[provider]
   const [dialog, setDialog] = useState<'replace' | 'remove' | null>(null)
   const [testing, setTesting] = useState(false)
@@ -128,31 +109,27 @@ function Row({ integration, onChange }: { integration: Integration; onChange: ()
           {source === 'ENVIRONMENT' ? 'Server configuration' : stored && `Updated ${formatDate(stored.updatedAt)}`}
         </span>
       </td>
-      {group === 'AI' && (
-        <td className="px-3 py-4">
-          {isWorking(integration) && (
-            <ModelSelect key={integration.lastFour} integration={integration} onChange={onChange} />
-          )}
-        </td>
-      )}
       <td className="px-3 py-4">
-        <Status integration={integration} />
+        {isWorking(integration) && (
+          <ModelSelect key={integration.lastFour} integration={integration} onChange={onChange} />
+        )}
+      </td>
+      <td className="px-3 py-4">
+        <StatusDot working={isWorking(integration)} />
         {problem && <span className="block max-w-72 text-sm whitespace-normal text-alarm">{problem}</span>}
       </td>
-      {group === 'AI' && (
-        <td className="px-3 py-4">
-          {integration.active ? (
-            <span className="inline-flex items-center gap-2 font-semibold text-beetle">
-              <CircleCheck aria-hidden className="size-5" />
-              In use
-            </span>
-          ) : (
-            <Button variant="secondary" aria-label={`Use ${name}`} disabled={!isWorking(integration)} onClick={use}>
-              Use
-            </Button>
-          )}
-        </td>
-      )}
+      <td className="px-3 py-4">
+        {integration.active ? (
+          <span className="inline-flex items-center gap-2 font-semibold text-beetle">
+            <CircleCheck aria-hidden className="size-5" />
+            In use
+          </span>
+        ) : (
+          <Button variant="secondary" aria-label={`Use ${name}`} disabled={!isWorking(integration)} onClick={use}>
+            Use
+          </Button>
+        )}
+      </td>
       <td className="px-5 py-4">
         <div className="flex justify-end gap-2">
           {source !== 'NONE' && (
@@ -190,28 +167,18 @@ function Row({ integration, onChange }: { integration: Integration; onChange: ()
   )
 }
 
-/** One table per kind of service, with a button to add the keys that are missing. */
-export default function IntegrationTable({
-  group,
-  integrations,
-  onChange,
-}: {
-  group: Group
-  integrations: Integration[]
-  onChange: () => void
-}) {
+export default function IntegrationTable({ integrations, onChange }: { integrations: Integration[]; onChange: () => void }) {
   const [adding, setAdding] = useState(false)
-  const inGroup = integrations.filter((item) => providers[item.provider].group === group)
-  const configured = inGroup.filter(isConfigured)
+  const configured = integrations.filter(isConfigured)
   // With a single service that already has a key, there is only Replace, on its row.
-  const canAdd = inGroup.length > 1 || configured.length === 0
+  const canAdd = integrations.length > 1 || configured.length === 0
 
   return (
     <section className="space-y-3">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-xl">{titles[group]}</h2>
-          <p className="text-muted">{purposes[group]}</p>
+          <h2 className="text-xl">AI</h2>
+          <p className="text-muted">Writes the title and the description of each post.</p>
         </div>
         {canAdd && (
           <Button onClick={() => setAdding(true)}>
@@ -229,9 +196,9 @@ export default function IntegrationTable({
               <tr>
                 <th className="px-5 py-3 font-medium">Service</th>
                 <th className="px-3 py-3 font-medium">Key</th>
-                {group === 'AI' && <th className="px-3 py-3 font-medium">Model</th>}
+                <th className="px-3 py-3 font-medium">Model</th>
                 <th className="px-3 py-3 font-medium">Status</th>
-                {group === 'AI' && <th className="px-3 py-3 font-medium">Writes the posts</th>}
+                <th className="px-3 py-3 font-medium">Writes the posts</th>
                 <th className="px-5 py-3">
                   <span className="sr-only">Actions</span>
                 </th>
@@ -247,7 +214,7 @@ export default function IntegrationTable({
       </div>
       {adding && (
         <KeyDialog
-          options={inGroup.map((item) => item.provider)}
+          options={integrations.map((item) => item.provider)}
           configured={configured.map((item) => item.provider)}
           onSaved={onChange}
           onClose={() => setAdding(false)}

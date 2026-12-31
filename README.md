@@ -2,7 +2,7 @@
 
 **Turn any deal into a ready-to-share Discord post — in one request.**
 
-Beedle Deals is a friendly bot that takes a product you found on sale and posts it to your Discord channels as a clean, eye-catching message, complete with a catchy title, a short description, the product picture and your affiliate link. No copywriting, no manual posting, no duplicates.
+Beedle Deals is a friendly bot that takes a product you found on sale and posts it to your channels as a clean, eye-catching message, complete with a catchy title, a short description, the product picture and your affiliate link. No copywriting, no manual posting, no duplicates.
 
 If you run a deals community, an affiliate channel or just want to tell your friends about a great price, Beedle does the boring part for you.
 
@@ -10,10 +10,11 @@ If you run a deals community, an affiliate channel or just want to tell your fri
 
 - **Posts that look good** — every deal arrives as a polished Discord message with the product image and a link ready to click.
 - **Copy written for you** — Beedle asks an AI, [Claude](https://www.anthropic.com/claude) or an open model on [Groq](https://groq.com/), to write a short, appealing title and description for each new product. It is only generated once and then reused, so it stays fast and cheap.
-- **No repeated deals** — the same product, on the same store, at the same price is only announced once. Your community won't see the same post twice.
-- **Many servers, one bot** — add Beedle to as many Discord servers and channels as you like and choose where each deal goes.
+- **No repeated deals** — the same product, on the same store, at the same price is only posted once in each channel. Your community won't see the same post twice.
+- **Several bots** — register as many bots as you like, choose which channels get each deal and send a past one again with the same message.
+- **Telegram, experimental** — there is support for Telegram bots, but it was never tested against the real service.
 - **Simple to connect** — send a deal with a single web request, so it plays nicely with your scrapers, spreadsheets or automation tools.
-- **A panel to manage it all** — send deals, browse the history, connect Discord and the AI, and manage channels, users and API keys from your browser.
+- **A panel to manage it all** — send deals, browse the history, connect your bots and the AI, and manage channels, users and API keys from your browser.
 - **Safe by default** — each external system gets its own API key, which you can revoke at any time, and the panel is protected by username and password.
 
 ![Overview of the admin panel, with the latest deals, channels and users](docs/panel.png)
@@ -26,7 +27,7 @@ You will need:
 - A Discord account, to create the bot
 - For the generated copy, an [Anthropic](https://platform.claude.com/) account with credits or a [Groq](https://console.groq.com/) account, which has a free plan
 
-The panel shows where to get the Discord token and the AI keys. With both AIs configured, you choose which one writes.
+The panel shows where to get the bot tokens and the AI keys. With both AIs configured, you choose which one writes.
 
 **1. Create a `.env` file with your settings**
 
@@ -52,13 +53,13 @@ Beedle writes a link for the first access in its log. Show it with:
 docker compose logs api
 ```
 
-Open the link, choose a username and a password, and the panel guides you through connecting Discord and the AI. The link works until the first user is created, and changes every time the app restarts.
+Open the link, choose a username and a password, and the panel guides you through adding a bot and connecting the AI. The link works until the first user is created, and changes every time the app restarts.
 
 From then on, log in at `http://localhost:8080`.
 
 **4. Pick a channel**
 
-In the Discord channel where you want deals to show up, run the slash command:
+In the Discord channel where you want deals to show up, run the slash command (on Telegram, write `/add_channel`):
 
 ```
 /add-channel
@@ -81,12 +82,12 @@ curl -X POST http://localhost:8080/api/v1/notifications \
       "priceInCents": 19990,
       "discountPercent": 25
     },
-    "externalGroupId": "YOUR_CHANNEL_ID",
-    "platform": "mercadolivre"
+    "channelIds": ["YOUR_CHANNEL_ID"],
+    "store": "mercadolivre"
   }'
 ```
 
-A moment later, your deal shows up in Discord.
+A moment later, your deal shows up in the channel. `YOUR_CHANNEL_ID` is the **API ID** of the Channels screen, not the id of the platform.
 
 > Prefer the ready-made image? Pull it with `docker pull ghcr.io/dias-andre/beedle:latest`, and mount a volume on `/app/data` to keep the key that encrypts your tokens.
 
@@ -94,20 +95,26 @@ A moment later, your deal shows up in Discord.
 
 `MASTER_API_KEY` is no longer used. Create a key in the **API keys** screen for each system that sends deals and replace the old one there. API keys can send deals and list channels; reading the history and removing channels now require logging in to the panel.
 
+### Updating from a version with a single bot
+
+- `POST /notifications` takes `channelIds` and `store` instead of `externalGroupId` and `platform`.
+- `DISCORD_TOKEN` is no longer read. Add the bot in **Integrations** and run `/add-channel` again in each channel.
+- The history is kept.
+
 ## The admin panel
 
 | Screen    | What you can do                                                            |
 |-----------|----------------------------------------------------------------------------|
-| Overview  | See if the bot is online, the latest deals, the channels and the users      |
-| Send deal | Fill in a deal and preview the Discord post while you type                  |
-| History   | Browse every deal that was posted                                          |
+| Overview  | See if the bots are online, the latest deals, the channels and the users      |
+| Send deal | Fill in a deal, choose the channels and preview the post                  |
+| History   | Browse every deal that was posted and send it again                                          |
 | Channels  | See and remove channels; new ones are registered with `/add-channel`       |
-| Integrations | Connect Discord and the AI, choose the AI model and manage saved keys   |
+| Integrations | Manage bots and AI keys, and choose the AI and its model   |
 | API keys  | Create and revoke the keys other systems use to send deals                 |
 | Users     | Create and remove users; everyone has the same access                      |
 | Settings  | Change your password and check the current configuration                    |
 
-The Discord token and the AI key are checked before they are saved, stored encrypted, and never shown again. The encryption key is a file in the `app_data` volume (`/app/data/secret.key`): keep its backup apart from the database backup, because together they reveal the tokens. If it gets lost, just paste the tokens again.
+Bot tokens and AI keys are checked before they are saved, stored encrypted, and never shown again. The encryption key is a file in the `app_data` volume (`/app/data/secret.key`): keep its backup apart from the database backup, because together they reveal the tokens. If it gets lost, just paste the tokens again.
 
 Logging in requires HTTPS or `localhost`: the session cookie is not sent over plain HTTP to an IP address or domain. Login attempts are not limited yet, so do not expose the panel to the internet.
 
@@ -117,22 +124,23 @@ Logging in requires HTTPS or `localhost`: the session cookie is not sent over pl
 |---------------------------|----------|-------------------------------------------------------------------------|
 | `product.name`            | yes      | The product name, as listed by the store                                |
 | `product.category`        | yes      | A free-text category (helps the generated copy)                         |
-| `product.externalId`      | no       | The store's own product id                                              |
+| `product.externalId`      | no       | The store's own product id. Send it when you can: it spares an AI call  |
 | `product.affiliateUrl`    | yes      | Your affiliate link                                                     |
 | `product.imageUrl`        | yes      | A picture of the product                                                |
 | `product.priceInCents`    | yes      | Price in cents (e.g. `19990` for 199.90)                                |
 | `product.discountPercent` | yes      | Discount from 0 to 100                                                  |
-| `externalGroupId`         | yes      | The id of the channel registered with `/add-channel`                    |
-| `platform`                | yes      | The store, e.g. `mercadolivre`. Used to detect repeated deals           |
+| `channelIds`              | yes      | The channels that get the deal, by the API ID of the Channels screen    |
+| `store`                   | yes      | The store, e.g. `mercadolivre`. Used to detect repeated deals           |
 
 <details>
 <summary>What do the responses mean?</summary>
 
 | Status | Meaning                                                              |
 |--------|----------------------------------------------------------------------|
-| `200`  | Deal sent                                                         |
-| `400`  | Something is wrong with the request, the channel couldn't be found, or Discord refused the message |
-| `409`  | This exact deal was already announced                                |
+| `200`  | At least one channel got the deal. `deliveries` tells what happened in each one |
+| `400`  | Something is wrong with the request, or no channel accepted the message |
+| `404`  | A channel was not found                                              |
+| `409`  | This exact deal was already posted to every chosen channel           |
 | `422`  | The request couldn't be processed (for example, the AI is not connected or returned something unusable) |
 
 </details>
@@ -146,7 +154,10 @@ All of them start with `/api/v1`. In `prod`, external systems send their API key
 | `POST /notifications`          | API key or session | Sends a deal                                       |
 | `GET /notifications`           | session            | Lists sent deals (`page` from 0, `size` up to 100) |
 | `GET /groups`                  | API key or session | Lists the registered channels                      |
-| `DELETE /groups/{externalId}`  | session            | Removes a channel                                  |
+| `DELETE /groups/{id}`          | session            | Removes a channel                                  |
+| `POST /deals/{id}/deliveries`  | session            | Sends a past deal to the `channelIds` given        |
+| `GET /bots`, `POST /bots`      | session            | Lists bots and adds one (`platform`, `name`, `token`) |
+| `PUT /bots/{id}`, `DELETE /bots/{id}` | session     | Changes or tests a bot, or removes it              |
 | `POST /auth/setup`             | setup code         | Creates the first user, with the code of the log   |
 | `POST /auth/login`             | open               | Starts a session                                   |
 | `POST /auth/logout`            | session            | Ends the session                                   |
@@ -157,7 +168,7 @@ All of them start with `/api/v1`. In `prod`, external systems send their API key
 | `GET /api-keys`, `POST /api-keys` | session         | Lists and creates API keys                         |
 | `DELETE /api-keys/{id}`        | session            | Revokes an API key                                 |
 | `GET /integrations`            | session            | Shows the integrations, without their tokens       |
-| `PUT /integrations/{provider}` | session            | Checks and saves the `token` and `model` of `DISCORD`, `ANTHROPIC` or `GROQ` |
+| `PUT /integrations/{provider}` | session            | Checks and saves the `token` and `model` of `ANTHROPIC` or `GROQ` |
 | `PUT /integrations/{provider}/active` | session      | Chooses the AI that writes the posts                |
 | `DELETE /integrations/{provider}` | session         | Forgets what the panel saved                       |
 | `GET /integrations/{provider}/models` | session     | Lists the AI models available                      |
@@ -167,14 +178,14 @@ Session requests that change something, as well as `setup` and `login`, also nee
 
 ## What's next
 
-Beedle is built so new chat platforms can be plugged in without touching the rest of the bot. **Telegram** and **WhatsApp** are natural next steps.
+Beedle is built so new chat platforms can be plugged in without touching the rest of the bot. Testing **Telegram** for real and adding **WhatsApp** are natural next steps.
 
 ## For developers
 
 Curious about what's under the hood, or want to run it without Docker?
 
-- **Built with:** Java 17, Spring Boot 4, PostgreSQL 16, React, Tailwind CSS, [JDA](https://github.com/discord-jda/JDA) for Discord, the Anthropic Java SDK and the Groq API.
-- **Architecture:** hexagonal (ports & adapters). The core domain and use cases know nothing about Discord, the database or the AI provider, which is what makes adding a new platform easy.
+- **Built with:** Java 17, Spring Boot 4, PostgreSQL 16, React, Tailwind CSS, [JDA](https://github.com/discord-jda/JDA) for Discord, TelegramBots, the Anthropic Java SDK and the Groq API.
+- **Architecture:** simple layers (controllers, services, repositories). The AI providers and the chat platforms sit behind small interfaces, so another one can be added without touching how a deal is sent.
 - **API docs:** an OpenAPI/Swagger UI is generated automatically by SpringDoc at `/swagger-ui/index.html`.
 - **Run locally:** copy `.env.example` to `.env`, fill it in and run `./run.sh` (requires Java 17+). Use `./run.sh dev` to also start the admin panel with live reload on `http://localhost:5173` (requires Node.js 22.22+).
 - **Build:** `./mvnw clean package -DskipTests` creates a single jar with the API and the admin panel. Maven downloads its own Node.js; add `-DskipFrontend` to leave the panel out.
@@ -187,7 +198,6 @@ Curious about what's under the hood, or want to run it without Docker?
 | `DB_URL`            | PostgreSQL URL without the `jdbc:` prefix, e.g. `postgresql://localhost:5432/beedle_deals` (preset in `docker-compose.yaml`) |
 | `DB_USER`           | PostgreSQL user                                                                   |
 | `DB_PASSWORD`       | PostgreSQL password                                                               |
-| `DISCORD_TOKEN`     | Optional. Discord bot token, used while none is saved in the panel. Without any and with `APP_MODE=dev`, an empty database is filled with sample channels and deals |
 | `ANTHROPIC_API_KEY` | Optional. Anthropic API key, used while none is saved in the panel                |
 | `ANTHROPIC_MODEL`   | Optional. Claude model id, used while none is chosen in the panel (default: `claude-opus-5-5`) |
 | `GROQ_API_KEY`      | Optional. Groq API key, used while none is saved in the panel                     |

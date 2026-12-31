@@ -32,5 +32,5 @@ services:
         condition: service_healthy
 volumes:
   pg_data:
-  # Key that encrypts the Discord and AI tokens. Back it up apart from the database.
+  # Key that encrypts the bot and AI tokens. Back it up apart from the database.
   app_data:
