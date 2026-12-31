@@ -1,3 +1,4 @@
+import { Plus, Trash2 } from 'lucide-react'
 import { useState, type SubmitEvent } from 'react'
 import { createApiKey, listApiKeys, revokeApiKey, type ApiKey, type CreatedApiKey } from '../api/apiKeys.ts'
 import { errorMessage } from '../api/client.ts'
@@ -76,7 +77,10 @@ function CreateKeyForm({ onCreated }: { onCreated: (created: CreatedApiKey) => v
         required
       />
       {error && <ErrorMessage>{error}</ErrorMessage>}
-      <Button disabled={submitting}>Create key</Button>
+      <Button disabled={submitting}>
+        <Plus aria-hidden className="size-5" />
+        Create key
+      </Button>
     </form>
   )
 }
@@ -124,6 +128,7 @@ export default function ApiKeysPage() {
                       aria-label={`Revoke key ${apiKey.name}`}
                       onClick={() => setRevoking(apiKey)}
                     >
+                      <Trash2 aria-hidden className="size-4" />
                       Revoke
                     </Button>
                   )}

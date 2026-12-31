@@ -1,7 +1,9 @@
+import { Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { deleteChannel, listChannels, type Channel } from '../api/channels.ts'
 import Button from '../components/Button.tsx'
 import ConfirmDialog from '../components/ConfirmDialog.tsx'
+import CopyButton from '../components/CopyButton.tsx'
 import { ErrorMessage, Loading } from '../components/Message.tsx'
 import PageHeader from '../components/PageHeader.tsx'
 import { formatDate } from '../format.ts'
@@ -32,13 +34,17 @@ export default function ChannelsPage() {
                   ID {channel.externalId}, registered on {formatDate(channel.registeredAt)}
                 </p>
               </div>
-              <Button
-                variant="secondary"
-                aria-label={`Remove channel ${channel.name}`}
-                onClick={() => setRemoving(channel)}
-              >
-                Remove
-              </Button>
+              <div className="flex flex-wrap items-center gap-3">
+                <CopyButton text={channel.externalId} label="Copy ID" />
+                <Button
+                  variant="secondary"
+                  aria-label={`Remove channel ${channel.name}`}
+                  onClick={() => setRemoving(channel)}
+                >
+                  <Trash2 aria-hidden className="size-4" />
+                  Remove
+                </Button>
+              </div>
             </li>
           ))}
         </ul>

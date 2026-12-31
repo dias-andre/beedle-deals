@@ -1,3 +1,4 @@
+import { Hash, History, KeyRound, LayoutDashboard, LogOut, Menu, Plug, Send, Settings, Users, X } from 'lucide-react'
 import { useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router'
 import { logout } from '../api/auth.ts'
@@ -8,14 +9,14 @@ import Button from './Button.tsx'
 import { ErrorMessage } from './Message.tsx'
 
 const links = [
-  { to: '/', label: 'Overview' },
-  { to: '/send-deal', label: 'Send deal' },
-  { to: '/history', label: 'History' },
-  { to: '/channels', label: 'Channels' },
-  { to: '/integrations', label: 'Integrations' },
-  { to: '/api-keys', label: 'API keys' },
-  { to: '/users', label: 'Users' },
-  { to: '/settings', label: 'Settings' },
+  { to: '/', label: 'Overview', icon: LayoutDashboard },
+  { to: '/send-deal', label: 'Send deal', icon: Send },
+  { to: '/history', label: 'History', icon: History },
+  { to: '/channels', label: 'Channels', icon: Hash },
+  { to: '/integrations', label: 'Integrations', icon: Plug },
+  { to: '/api-keys', label: 'API keys', icon: KeyRound },
+  { to: '/users', label: 'Users', icon: Users },
+  { to: '/settings', label: 'Settings', icon: Settings },
 ]
 
 export default function Layout() {
@@ -48,6 +49,7 @@ export default function Layout() {
             aria-controls="menu"
             onClick={() => setMenuOpen(!menuOpen)}
           >
+            {menuOpen ? <X aria-hidden className="size-5" /> : <Menu aria-hidden className="size-5" />}
             Menu
           </Button>
         </div>
@@ -59,16 +61,18 @@ export default function Layout() {
                 to={link.to}
                 onClick={() => setMenuOpen(false)}
                 className={({ isActive }) =>
-                  `rounded-md px-3 py-2.5 font-medium ${isActive ? 'bg-beetle text-white' : 'hover:bg-line/60'}`
+                  `flex items-center gap-3 rounded-md px-3 py-2.5 font-medium transition-colors ${isActive ? 'bg-beetle text-white' : 'hover:bg-line/60'}`
                 }
               >
+                <link.icon aria-hidden className="size-5 shrink-0" />
                 {link.label}
               </NavLink>
             ))}
           </nav>
           <div className="mt-6 flex items-center justify-between gap-2 px-3 lg:mt-auto">
             <span className="truncate font-medium">{user.username}</span>
-            <button className="min-h-11 shrink-0 text-muted underline hover:text-ink" onClick={handleLogout}>
+            <button className="flex min-h-11 shrink-0 items-center gap-2 text-muted hover:text-ink" onClick={handleLogout}>
+              <LogOut aria-hidden className="size-4" />
               Log out
             </button>
           </div>

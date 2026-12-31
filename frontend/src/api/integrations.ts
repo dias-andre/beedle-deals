@@ -13,7 +13,10 @@ export interface Integration {
   stored: { lastFour: string; updatedAt: string } | null
 }
 
-export const providers: Record<Provider, { name: string; group: 'AI' | 'Bots'; consequence: string }> = {
+export const groups = ['AI', 'Bots'] as const
+export type Group = (typeof groups)[number]
+
+export const providers: Record<Provider, { name: string; group: Group; consequence: string }> = {
   DISCORD: {
     name: 'Discord',
     group: 'Bots',

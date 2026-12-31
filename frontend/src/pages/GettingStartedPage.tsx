@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { isWorking, listIntegrations } from '../api/integrations.ts'
+import { isWorking, listIntegrations, providers } from '../api/integrations.ts'
 import Button from '../components/Button.tsx'
 import { buttonClass } from '../components/buttonClass.ts'
-import IntegrationCard from '../components/IntegrationCard.tsx'
+import IntegrationTable from '../components/IntegrationTable.tsx'
 import { ErrorMessage, Loading } from '../components/Message.tsx'
 import PageHeader from '../components/PageHeader.tsx'
 import { useResource } from '../hooks/useResource.ts'
@@ -15,7 +15,7 @@ export default function GettingStartedPage() {
   const integration = integrations?.[step]
 
   return (
-    <div className="max-w-2xl">
+    <div className="max-w-4xl">
       <PageHeader title="Getting started">
         {integrations && (
           <p className="text-muted">
@@ -29,7 +29,12 @@ export default function GettingStartedPage() {
       {!integrations && !error && <Loading />}
       {integration && (
         <div className="space-y-6">
-          <IntegrationCard key={integration.provider} integration={integration} onChange={reload} />
+          <IntegrationTable
+            key={integration.provider}
+            group={providers[integration.provider].group}
+            integrations={[integration]}
+            onChange={reload}
+          />
           <Button variant={isWorking(integration) ? 'primary' : 'secondary'} onClick={() => setStep(step + 1)}>
             {isWorking(integration) ? 'Continue' : 'Skip for now'}
           </Button>

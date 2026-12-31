@@ -15,6 +15,16 @@
   /* Reserved for prices. */
   --color-tag: #ffd23f;
   --color-alarm: #b3261e;
+
+  /* Only for what opens in answer to the person. */
+  --animate-appear: appear 160ms ease-out;
+
+  @keyframes appear {
+    from {
+      opacity: 0;
+      translate: 0 0.5rem;
+    }
+  }
 }
 
 @layer base {

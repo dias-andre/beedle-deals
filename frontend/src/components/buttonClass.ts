@@ -7,5 +7,5 @@ const variants = {
 export type ButtonVariant = keyof typeof variants
 
 export function buttonClass(variant: ButtonVariant = 'primary') {
-  return `inline-flex min-h-11 items-center justify-center rounded-md px-4 font-semibold disabled:opacity-50 ${variants[variant]}`
+  return `inline-flex min-h-11 items-center justify-center gap-2 rounded-md transition-colors px-4 font-semibold disabled:opacity-50 ${variants[variant]}`
 }

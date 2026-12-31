@@ -1,3 +1,4 @@
+import { Send } from 'lucide-react'
 import { useState, type ChangeEvent, type SubmitEvent } from 'react'
 import { listChannels } from '../api/channels.ts'
 import { errorMessage } from '../api/client.ts'
@@ -117,7 +118,10 @@ export default function SendDealPage() {
           />
           {error && <ErrorMessage>{error}</ErrorMessage>}
           {sentTo && <SuccessMessage>Deal sent to #{sentTo}</SuccessMessage>}
-          <Button disabled={submitting || discordMissing}>{submitting ? 'Sending…' : 'Send deal'}</Button>
+          <Button disabled={submitting || discordMissing}>
+            <Send aria-hidden className="size-4" />
+            {submitting ? 'Sending…' : 'Send deal'}
+          </Button>
         </form>
         <section className="xl:sticky xl:top-10">
           <h2 className="mb-3 text-xl">Preview</h2>

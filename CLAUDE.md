@@ -35,7 +35,7 @@ Domain classes double as JPA entities. Repository adapters use `EntityManager` d
 
 Adapters that need a token implement `IntegrationPort` (`DiscordConnection`, `AnthropicLLMGenerator`). They are created without a token; `IntegrationApplication` reads it from the `integration` table, or from the environment variables when the panel has none, and calls `connect` once the application is up. `connect` checks the token with the service and must leave the previous one in use when it throws: `UnprocessableEntityException` for a refused token, `IntegrationUnavailableException` for a service out of reach, which is retried every minute.
 
-Tokens are encrypted by `AesGcmSecretCipher` with the key of `SECRET_KEY_FILE` and never leave the backend, not even in error messages. A new provider needs an adapter, a value in `IntegrationProvider`, an entry in `IntegrationConfig` and a card in `IntegrationCard.tsx`. There is only one AI provider, so nothing chooses between `LLMGeneratorPort` adapters yet.
+Tokens are encrypted by `AesGcmSecretCipher` with the key of `SECRET_KEY_FILE` and never leave the backend, not even in error messages. A new provider needs an adapter, a value in `IntegrationProvider`, an entry in `IntegrationConfig` and an entry in `providers` (`api/integrations.ts`), `services.tsx` and `icons.ts`. There is only one AI provider, so nothing chooses between `LLMGeneratorPort` adapters yet.
 
 In `dev` without a Discord token, `SampleDataConfig` fills an empty database with fictional channels and deals. A test that boots the whole application must leave the tokens out, or it connects to Discord.
 

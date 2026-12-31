@@ -1,3 +1,4 @@
+import { Plus, Trash2 } from 'lucide-react'
 import { useState, type SubmitEvent } from 'react'
 import { Link } from 'react-router'
 import { errorMessage } from '../api/client.ts'
@@ -59,7 +60,10 @@ function CreateUserForm({ onCreated }: { onCreated: () => void }) {
       />
       {error && <ErrorMessage>{error}</ErrorMessage>}
       {created && <SuccessMessage>User {created} created</SuccessMessage>}
-      <Button disabled={submitting}>Create user</Button>
+      <Button disabled={submitting}>
+        <Plus aria-hidden className="size-5" />
+        Create user
+      </Button>
     </form>
   )
 }
@@ -99,6 +103,7 @@ export default function UsersPage() {
                       aria-label={`Remove user ${user.username}`}
                       onClick={() => setRemoving(user)}
                     >
+                      <Trash2 aria-hidden className="size-4" />
                       Remove
                     </Button>
                   )}
