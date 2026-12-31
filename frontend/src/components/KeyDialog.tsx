@@ -1,4 +1,4 @@
-import { Eye, EyeOff, LoaderCircle } from 'lucide-react'
+import { LoaderCircle } from 'lucide-react'
 import { useState, type SubmitEvent } from 'react'
 import { errorMessage } from '../api/client.ts'
 import { providers, updateIntegration, type Provider } from '../api/integrations.ts'
@@ -7,6 +7,7 @@ import { inputClass, Label } from './Field.tsx'
 import { ErrorMessage } from './Message.tsx'
 import Modal from './Modal.tsx'
 import { instructions } from './services.tsx'
+import SecretInput from './SecretInput.tsx'
 import { useToast } from './toastContext.ts'
 
 interface Props {
@@ -24,7 +25,6 @@ export default function KeyDialog({ options, configured = [], replacing, onSaved
   const notify = useToast()
   const [provider, setProvider] = useState(options.find((option) => !configured.includes(option)) ?? options[0])
   const [token, setToken] = useState('')
-  const [visible, setVisible] = useState(false)
   const [error, setError] = useState('')
   const [checking, setChecking] = useState(false)
   const { name } = providers[provider]
@@ -76,27 +76,7 @@ export default function KeyDialog({ options, configured = [], replacing, onSaved
             <li key={index}>{step}</li>
           ))}
         </ol>
-        <Label text={tokenLabel} hint="Checked before it is saved. For safety, it is never shown again.">
-          <span className="flex gap-2">
-            <input
-              className={inputClass}
-              type={visible ? 'text' : 'password'}
-              autoComplete="off"
-              spellCheck={false}
-              value={token}
-              onChange={(event) => setToken(event.target.value)}
-              required
-            />
-            <Button
-              type="button"
-              variant="secondary"
-              aria-label={visible ? 'Hide key' : 'Show key'}
-              onClick={() => setVisible(!visible)}
-            >
-              {visible ? <EyeOff aria-hidden className="size-5" /> : <Eye aria-hidden className="size-5" />}
-            </Button>
-          </span>
-        </Label>
+        <SecretInput label={tokenLabel} value={token} onChange={setToken} />
         {error && <ErrorMessage>{error}</ErrorMessage>}
         <div className="flex justify-end gap-3">
           <Button type="button" variant="secondary" onClick={onClose}>

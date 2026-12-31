@@ -24,8 +24,8 @@ function exampleRequest(key: string) {
       "priceInCents": 19990,
       "discountPercent": 25
     },
-    "externalGroupId": "CHANNEL_ID",
-    "platform": "mercadolivre"
+    "channelIds": ["CHANNEL_ID"],
+    "store": "mercadolivre"
   }'`
 }
 
@@ -147,7 +147,7 @@ export default function ApiKeysPage() {
       <section className="mt-12 space-y-4">
         <h2 className="text-xl">How to send a deal</h2>
         <p className="max-w-prose text-muted">
-          Send this to whoever will connect the other system. The channel ID is on the Channels screen.
+          Send this to whoever will connect the other system. Copy each channel ID, called API ID, on the Channels screen.
         </p>
         <pre className="overflow-x-auto rounded-lg bg-ink p-5 text-sm text-white">{example}</pre>
         <CopyButton text={example} label="Copy example" />

@@ -1,7 +1,7 @@
 import { apiGet } from './client.ts'
 
 export interface SystemStatus {
-  discord: { configured: boolean; connected: boolean; name: string | null; servers: number }
+  bots: { total: number; connected: number }
   ai: { configured: boolean; model: string }
   mode: 'prod' | 'dev'
 }
@@ -10,8 +10,8 @@ export function getStatus() {
   return apiGet<SystemStatus>('/status')
 }
 
-export function describeBot({ discord }: SystemStatus) {
-  if (!discord.configured) return 'Discord is not configured yet, so deals cannot be sent.'
-  if (!discord.connected) return 'The bot is not connected to Discord right now. Deals may fail until it reconnects.'
-  return `${discord.name} is online in ${discord.servers} ${discord.servers === 1 ? 'server' : 'servers'}.`
+export function describeBots({ bots }: SystemStatus) {
+  if (bots.total === 0) return 'No bot yet, so deals cannot be sent.'
+  if (bots.connected === 0) return 'No bot is connected right now. Deals will fail until one reconnects.'
+  return `${bots.connected} of ${bots.total} ${bots.total === 1 ? 'bot' : 'bots'} online.`
 }

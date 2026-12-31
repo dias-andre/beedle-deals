@@ -2,7 +2,7 @@ import { useState, type ReactNode, type SubmitEvent } from 'react'
 import { Link } from 'react-router'
 import { changePassword } from '../api/auth.ts'
 import { errorMessage } from '../api/client.ts'
-import { describeBot, getStatus } from '../api/status.ts'
+import { describeBots, getStatus } from '../api/status.ts'
 import Button from '../components/Button.tsx'
 import Field from '../components/Field.tsx'
 import { ErrorMessage, Loading, SuccessMessage } from '../components/Message.tsx'
@@ -24,7 +24,7 @@ function Configuration() {
     <section>
       <h2 className="text-xl">Configuration</h2>
       <p className="mt-2 mb-4 max-w-prose text-muted">
-        Discord and the AI are configured in{' '}
+        Bots and the AI are configured in{' '}
         <Link to="/integrations" className="underline hover:text-ink">
           Integrations
         </Link>
@@ -34,7 +34,7 @@ function Configuration() {
       {!status && !error && <Loading />}
       {status && (
         <dl className="divide-y divide-line rounded-lg bg-white px-5 sm:px-6">
-          <Setting name="Discord bot">{describeBot(status)}</Setting>
+          <Setting name="Bots">{describeBots(status)}</Setting>
           <Setting name="AI model">{status.ai.model}</Setting>
           <Setting name="AI key">
             {status.ai.configured ? 'Configured' : 'Not set. The AI needs it to write the posts.'}

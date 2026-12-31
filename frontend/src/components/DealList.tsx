@@ -1,5 +1,7 @@
+import { Send } from 'lucide-react'
 import type { SentDeal } from '../api/deals.ts'
 import { formatDateTime } from '../format.ts'
+import Button from './Button.tsx'
 import PriceTag from './PriceTag.tsx'
 import ProductImage from './ProductImage.tsx'
 
@@ -11,8 +13,9 @@ function describeSender({ senderType, senderName }: SentDeal) {
 export function DealDetails({ deal }: { deal: SentDeal }) {
   return (
     <p className="text-sm text-muted">
-      {deal.channelName ? `Sent to #${deal.channelName}` : 'Sent'} from {deal.platform} on{' '}
-      <time dateTime={deal.notifiedAt}>{formatDateTime(deal.notifiedAt)}</time>
+      {deal.channelName ? `Sent to #${deal.channelName}` : 'Sent'}
+      {deal.botName && ` with ${deal.botName}`} from {deal.store} on{' '}
+      <time dateTime={deal.sentAt}>{formatDateTime(deal.sentAt)}</time>
       {describeSender(deal)}
     </p>
   )
@@ -26,7 +29,7 @@ export function DealLink({ deal }: { deal: SentDeal }) {
   )
 }
 
-export default function DealList({ deals }: { deals: SentDeal[] }) {
+export default function DealList({ deals, onSendAgain }: { deals: SentDeal[]; onSendAgain?: (deal: SentDeal) => void }) {
   return (
     <ul className="divide-y divide-line">
       {deals.map((deal) => (
@@ -39,6 +42,12 @@ export default function DealList({ deals }: { deals: SentDeal[] }) {
             <DealDetails deal={deal} />
           </div>
           <PriceTag cents={deal.priceInCents} discount={deal.discountPercent} />
+          {onSendAgain && (
+            <Button variant="secondary" aria-label={`Send ${deal.productName} again`} onClick={() => onSendAgain(deal)}>
+              <Send aria-hidden className="size-4" />
+              Send again
+            </Button>
+          )}
         </li>
       ))}
     </ul>

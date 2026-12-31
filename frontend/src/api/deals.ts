@@ -1,4 +1,5 @@
-import { apiGet, apiRequest } from './client.ts'
+import type { BotPlatform } from './bots.ts'
+import { apiGet, apiSend } from './client.ts'
 
 // Mirrors the Category enum of the backend.
 export const CATEGORIES = [
@@ -13,8 +14,8 @@ export const CATEGORIES = [
 ]
 
 export interface Deal {
-  platform: string
-  externalGroupId: string
+  store: string
+  channelIds: string[]
   product: {
     name: string
     externalId?: string
@@ -26,26 +27,48 @@ export interface Deal {
   }
 }
 
-export async function sendDeal(deal: Deal) {
-  await apiRequest('/notifications', { method: 'POST', body: deal })
+export interface DeliveryResult {
+  channelId: string
+  channelName: string
+  botName: string
+  sent: boolean
+  error: string | null
 }
 
+export interface DealResult {
+  dealId: string
+  deliveries: DeliveryResult[]
+}
+
+export function sendDeal(deal: Deal) {
+  return apiSend<DealResult>('/notifications', deal)
+}
+
+/** Sends an existing deal to other channels, with the same message. */
+export function sendDealAgain(dealId: string, channelIds: string[]) {
+  return apiSend<DealResult>(`/deals/${dealId}/deliveries`, { channelIds })
+}
+
+/** One deal in one channel. */
 export interface SentDeal {
   id: string
+  dealId: string
   productName: string
   title: string
-  platform: string
+  description: string | null
+  store: string
   priceInCents: number
   discountPercent: number
   affiliateUrl: string
   imageUrl: string
-  // Null in deals sent before the channel started being stored.
-  channelExternalId: string | null
+  // Null in deals sent before they started being stored.
+  botName: string | null
+  botPlatform: BotPlatform | null
   channelName: string | null
   // Null when unknown.
   senderType: 'API_KEY' | 'USER' | null
   senderName: string | null
-  notifiedAt: string
+  sentAt: string
 }
 
 export interface Page<T> {

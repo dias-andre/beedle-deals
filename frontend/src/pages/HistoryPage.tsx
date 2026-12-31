@@ -1,11 +1,12 @@
 import { useCallback, useState } from 'react'
 import { Link } from 'react-router'
-import { listDeals } from '../api/deals.ts'
+import { listDeals, type SentDeal } from '../api/deals.ts'
 import Button from '../components/Button.tsx'
 import { buttonClass } from '../components/buttonClass.ts'
 import DealList from '../components/DealList.tsx'
 import { ErrorMessage, Loading } from '../components/Message.tsx'
 import PageHeader from '../components/PageHeader.tsx'
+import SendAgainDialog from '../components/SendAgainDialog.tsx'
 import { useResource } from '../hooks/useResource.ts'
 
 const PAGE_SIZE = 20
@@ -13,7 +14,8 @@ const PAGE_SIZE = 20
 export default function HistoryPage() {
   const [page, setPage] = useState(0)
   const load = useCallback(() => listDeals(page, PAGE_SIZE), [page])
-  const { data, error } = useResource(load)
+  const { data, error, reload } = useResource(load)
+  const [sending, setSending] = useState<SentDeal | null>(null)
 
   const first = data ? data.page * PAGE_SIZE + 1 : 0
   const last = data ? data.page * PAGE_SIZE + data.items.length : 0
@@ -26,13 +28,13 @@ export default function HistoryPage() {
   return (
     <>
       <PageHeader title="History">
-        <p className="text-muted">Every deal the bot posted, most recent first.</p>
+        <p className="text-muted">Every deal your bots posted, most recent first.</p>
       </PageHeader>
       {error && <ErrorMessage>{error}</ErrorMessage>}
       {!data && !error && <Loading />}
       {data?.total === 0 && (
         <div className="space-y-4">
-          <p>No deals sent yet. They show up here as soon as Discord accepts them.</p>
+          <p>No deals sent yet. They show up here as soon as a channel accepts them.</p>
           <Link to="/send-deal" className={buttonClass()}>
             Send deal
           </Link>
@@ -41,7 +43,7 @@ export default function HistoryPage() {
       {data && data.total > 0 && (
         <>
           <section className="rounded-lg bg-white px-5 py-2 sm:px-6">
-            <DealList deals={data.items} />
+            <DealList deals={data.items} onSendAgain={setSending} />
           </section>
           <nav aria-label="History pages" className="mt-5 flex flex-wrap items-center justify-between gap-4">
             <p className="text-muted tabular-nums">
@@ -58,6 +60,7 @@ export default function HistoryPage() {
           </nav>
         </>
       )}
+      {sending && <SendAgainDialog deal={sending} onSent={reload} onClose={() => setSending(null)} />}
     </>
   )
 }

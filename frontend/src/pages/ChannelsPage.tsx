@@ -17,7 +17,7 @@ export default function ChannelsPage() {
     <>
       <PageHeader title="Channels">
         <p className="text-muted">
-          Where the bot can post. To register a channel, run <strong className="text-ink">/add-channel</strong> inside it
+          Where your bots can post. To register a channel, run <strong className="text-ink">/add-channel</strong> inside it
           on Discord.
         </p>
       </PageHeader>
@@ -27,15 +27,15 @@ export default function ChannelsPage() {
       {channels && channels.length > 0 && (
         <ul className="divide-y divide-line rounded-lg bg-white px-5 sm:px-6">
           {channels.map((channel) => (
-            <li key={channel.externalId} className="flex flex-wrap items-center justify-between gap-3 py-4">
+            <li key={channel.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
               <div className="min-w-0">
                 <p className="text-lg font-semibold break-words">#{channel.name}</p>
                 <p className="text-sm text-muted">
-                  ID {channel.externalId}, registered on {formatDate(channel.registeredAt)}
+                  {channel.botName}, ID {channel.externalId}, registered on {formatDate(channel.registeredAt)}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-3">
-                <CopyButton text={channel.externalId} label="Copy ID" />
+                <CopyButton text={channel.id} label="Copy API ID" />
                 <Button
                   variant="secondary"
                   aria-label={`Remove channel ${channel.name}`}
@@ -52,10 +52,10 @@ export default function ChannelsPage() {
       {removing && (
         <ConfirmDialog
           title={`Remove #${removing.name}?`}
-          description="The bot stops posting there. Deals already sent stay in the history, and you can register the channel again later."
+          description="This bot stops posting there. Deals already sent stay in the history, and you can register the channel again later."
           action="Remove channel"
           onConfirm={async () => {
-            await deleteChannel(removing.externalId)
+            await deleteChannel(removing.id)
             reload()
           }}
           onClose={() => setRemoving(null)}

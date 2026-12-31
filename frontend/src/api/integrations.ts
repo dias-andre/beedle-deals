@@ -1,6 +1,6 @@
 import { apiGet, apiRequest } from './client.ts'
 
-export type Provider = 'DISCORD' | 'ANTHROPIC' | 'GROQ'
+export type Provider = 'ANTHROPIC' | 'GROQ'
 
 export interface Integration {
   provider: Provider
@@ -15,21 +15,9 @@ export interface Integration {
   stored: { lastFour: string; updatedAt: string } | null
 }
 
-export const groups = ['AI', 'Bots'] as const
-export type Group = (typeof groups)[number]
-
-export const providers: Record<Provider, { name: string; group: Group; consequence: string }> = {
-  DISCORD: {
-    name: 'Discord',
-    group: 'Bots',
-    consequence: 'The bot goes offline and deals cannot be sent until you save another token.',
-  },
-  ANTHROPIC: { name: 'Claude AI', group: 'AI', consequence: 'Deals cannot be sent until you save another key.' },
-  GROQ: {
-    name: 'Groq AI',
-    group: 'AI',
-    consequence: 'If it is the AI in use, deals cannot be sent until another AI is configured.',
-  },
+export const providers: Record<Provider, { name: string; consequence: string }> = {
+  ANTHROPIC: { name: 'Claude AI', consequence: 'If it is the AI in use, deals cannot be sent until another AI is configured.' },
+  GROQ: { name: 'Groq AI', consequence: 'If it is the AI in use, deals cannot be sent until another AI is configured.' },
 }
 
 export interface AiModel {
