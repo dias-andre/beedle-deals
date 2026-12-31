@@ -7,6 +7,7 @@ import promo.bot.beedle_deals.core.exceptions.NotFoundException;
 import promo.bot.beedle_deals.core.usecases.GroupUseCases;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/groups")
@@ -19,14 +20,14 @@ public class GroupController {
 
     @GetMapping
     public List<GroupDTO> list() {
-        return groups.listGroups().stream().map(GroupDTO::from).toList();
+        return groups.listChannels().stream().map(GroupDTO::from).toList();
     }
 
-    @DeleteMapping("/{externalId}")
+    @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable String externalId) {
-        if (!groups.deleteGroup(externalId)) {
-            throw new NotFoundException("Channel %s not found".formatted(externalId));
+    public void delete(@PathVariable UUID id) {
+        if (!groups.deleteGroup(id)) {
+            throw new NotFoundException("Channel %s not found".formatted(id));
         }
     }
 }

@@ -29,7 +29,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import static promo.bot.beedle_deals.adapters.in.web.AdminSessions.admin;
 import static promo.bot.beedle_deals.core.domain.IntegrationProvider.ANTHROPIC;
-import static promo.bot.beedle_deals.core.domain.IntegrationProvider.DISCORD;
+import static promo.bot.beedle_deals.core.domain.IntegrationProvider.GROQ;
 
 @WebMvcTest(controllers = IntegrationController.class, properties = { "spring.profiles.active=test" })
 @Import(SecurityConfig.class)
@@ -60,27 +60,27 @@ public class IntegrationControllerTest {
 
   @Test
   void shouldNeverReturnTheToken() throws Exception {
-    var status = new IntegrationStatus(DISCORD, Source.PANEL, "oken", null, null, true, null);
-    when(integrations.update(DISCORD, "some-token", null)).thenReturn(status);
+    var status = new IntegrationStatus(GROQ, Source.PANEL, "oken", null, null, true, null);
+    when(integrations.update(GROQ, "some-token", null)).thenReturn(status);
     when(integrations.list()).thenReturn(List.of(status));
 
-    mockMvc.perform(update("DISCORD").with(admin()).with(csrf()))
+    mockMvc.perform(update("GROQ").with(admin()).with(csrf()))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.lastFour").value("oken"))
         .andExpect(jsonPath("$.token").doesNotExist());
     mockMvc.perform(get("/api/v1/integrations").with(admin()))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$[0].provider").value("DISCORD"))
+        .andExpect(jsonPath("$[0].provider").value("GROQ"))
         .andExpect(jsonPath("$[0].source").value("PANEL"));
   }
 
   @Test
   void shouldExplainWhyTheTokenWasNotSaved() throws Exception {
-    when(integrations.update(DISCORD, "some-token", null)).thenThrow(new UnprocessableEntityException("refused"));
+    when(integrations.update(GROQ, "some-token", null)).thenThrow(new UnprocessableEntityException("refused"));
     when(integrations.update(ANTHROPIC, "some-token", null))
         .thenThrow(new IntegrationUnavailableException("offline"));
 
-    mockMvc.perform(update("DISCORD").with(admin()).with(csrf())).andExpect(status().isUnprocessableContent())
+    mockMvc.perform(update("GROQ").with(admin()).with(csrf())).andExpect(status().isUnprocessableContent())
         .andExpect(jsonPath("$.message").value("refused"));
     mockMvc.perform(update("ANTHROPIC").with(admin()).with(csrf())).andExpect(status().isServiceUnavailable());
     mockMvc.perform(update("UNKNOWN").with(admin()).with(csrf())).andExpect(status().isBadRequest());
@@ -90,7 +90,7 @@ public class IntegrationControllerTest {
   void shouldRemoveAndListModels() throws Exception {
     when(integrations.models(ANTHROPIC)).thenReturn(List.of(new AiModel("some-model", "Some Model")));
 
-    mockMvc.perform(delete("/api/v1/integrations/DISCORD").with(admin()).with(csrf())).andExpect(status().isOk());
+    mockMvc.perform(delete("/api/v1/integrations/GROQ").with(admin()).with(csrf())).andExpect(status().isOk());
     mockMvc.perform(get("/api/v1/integrations/ANTHROPIC/models").with(admin()))
         .andExpect(jsonPath("$[0].id").value("some-model"));
   }
@@ -98,7 +98,7 @@ public class IntegrationControllerTest {
   @Test
   void shouldRequireSession() throws Exception {
     mockMvc.perform(get("/api/v1/integrations")).andExpect(status().isUnauthorized());
-    mockMvc.perform(update("DISCORD")).andExpect(status().isUnauthorized());
-    mockMvc.perform(update("DISCORD").with(admin())).andExpect(status().isForbidden());
+    mockMvc.perform(update("GROQ")).andExpect(status().isUnauthorized());
+    mockMvc.perform(update("GROQ").with(admin())).andExpect(status().isForbidden());
   }
 }

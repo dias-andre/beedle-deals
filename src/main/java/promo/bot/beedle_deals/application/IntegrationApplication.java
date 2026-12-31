@@ -103,9 +103,6 @@ public class IntegrationApplication implements IntegrationUseCases {
   @Override
   @Transactional
   public synchronized IntegrationStatus activate(IntegrationProvider provider) {
-    if (provider.getType() != IntegrationProvider.Type.LLM) {
-      throw new UnprocessableEntityException("Only an AI can be chosen");
-    }
     if (!current(provider).settings().hasToken()) {
       throw new UnprocessableEntityException("Paste the token first");
     }
@@ -136,9 +133,7 @@ public class IntegrationApplication implements IntegrationUseCases {
   }
 
   private List<IntegrationProvider> llmProviders() {
-    return adapters.keySet().stream()
-        .filter(provider -> provider.getType() == IntegrationProvider.Type.LLM)
-        .toList();
+    return List.copyOf(adapters.keySet());
   }
 
   @Override
@@ -184,7 +179,7 @@ public class IntegrationApplication implements IntegrationUseCases {
     String lastFour = current.source() == Source.NONE ? null : token.substring(Math.max(0, token.length() - 4));
     return new IntegrationStatus(provider, current.source(), lastFour, current.settings().model(),
         current.problem() != null ? current.problem() : problem == null ? null : problem.message(),
-        provider.getType() != IntegrationProvider.Type.LLM || provider == activeAi(),
+        provider == activeAi(),
         repository.find(provider)
             .filter(stored -> stored.getEncryptedToken() != null)
             .map(stored -> new StoredToken(stored.getLastFour(), stored.getUpdatedAt()))

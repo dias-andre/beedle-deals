@@ -3,7 +3,6 @@ package promo.bot.beedle_deals.adapters.in.web;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -11,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import promo.bot.beedle_deals.core.domain.DealResult;
 import promo.bot.beedle_deals.core.domain.DealSender;
 import promo.bot.beedle_deals.core.usecases.ListNotificationsUseCase;
 import promo.bot.beedle_deals.core.usecases.PostDealUseCase;
@@ -38,14 +38,12 @@ public class NotificationController {
   }
 
   @PostMapping
-  public ResponseEntity<String> sendNotification(@Valid @RequestBody SendProductDTO dto,
+  public DealResult sendNotification(@Valid @RequestBody SendProductDTO dto,
       @AuthenticationPrincipal Object principal) {
-    this.dealUseCase.execute(dto.parseToNotificationRequest(), sender(principal));
-
-    return ResponseEntity.ok().body("Notification sent");
+    return this.dealUseCase.execute(dto.toRequest(), sender(principal));
   }
 
-  private static DealSender sender(Object principal) {
+  static DealSender sender(Object principal) {
     if (principal instanceof ApiKeyPrincipal apiKey) {
       return new DealSender(DealSender.Type.API_KEY, apiKey.name());
     }

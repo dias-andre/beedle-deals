@@ -8,8 +8,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
-import promo.bot.beedle_deals.core.domain.IntegrationProvider;
-import promo.bot.beedle_deals.core.usecases.IntegrationUseCases;
+import promo.bot.beedle_deals.core.usecases.BotUseCases;
 
 import java.nio.charset.StandardCharsets;
 import java.time.OffsetDateTime;
@@ -18,8 +17,8 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Fills an empty database with fictional channels and deals, so that the panel can be used without Discord.
- * Runs only in {@code dev} and without a Discord token.
+ * Fills an empty database with fictional channels and deals, so that the panel can be used without a bot.
+ * Runs only in {@code dev}, when there is nothing yet. The sample bot has no token, so it never connects.
  */
 @Slf4j
 @Configuration
@@ -66,30 +65,32 @@ public class SampleDataConfig {
   private static final int DEALS = 30;
 
   @Bean
-  ApplicationRunner sampleData(JdbcTemplate jdbc, TransactionTemplate transaction, IntegrationUseCases integrations) {
+  ApplicationRunner sampleData(JdbcTemplate jdbc, TransactionTemplate transaction, BotUseCases bots) {
     return arguments -> {
-      if (integrations.get(IntegrationProvider.DISCORD).configured() || !isEmpty(jdbc)) {
+      if (!isEmpty(jdbc)) {
         return;
       }
       transaction.executeWithoutResult(status -> insert(jdbc));
-      log.info("Sample channels and deals created, because the database was empty and Discord is not configured");
+      log.info("Sample channels and deals created, because the database was empty");
     };
   }
 
   private static boolean isEmpty(JdbcTemplate jdbc) {
     Integer rows = jdbc.queryForObject(
-        "SELECT (SELECT COUNT(*) FROM chats) + (SELECT COUNT(*) FROM products) + (SELECT COUNT(*) FROM notifications)",
+        "SELECT (SELECT COUNT(*) FROM bot) + (SELECT COUNT(*) FROM chats) + (SELECT COUNT(*) FROM products)",
         Integer.class);
     return rows != null && rows == 0;
   }
 
   private static void insert(JdbcTemplate jdbc) {
     var now = OffsetDateTime.now();
+    UUID botId = UuidCreator.getTimeOrderedEpoch();
+    jdbc.update("INSERT INTO bot (id, platform, name, created_at) VALUES (?, ?, ?, ?)", botId, "DISCORD", "Sample bot",
+        now.minusDays(30));
     for (Channel channel : CHANNELS) {
-      jdbc.update("INSERT INTO chats (id, external_id, name, registered_at) VALUES (?, ?, ?, ?)",
-          UuidCreator.getTimeOrderedEpoch(), channel.externalId(), channel.name(), now.minusDays(30));
+      jdbc.update("INSERT INTO chats (id, bot_id, external_id, name, registered_at) VALUES (?, ?, ?, ?, ?)",
+          UuidCreator.getTimeOrderedEpoch(), botId, channel.externalId(), channel.name(), now.minusDays(30));
     }
-
     List<UUID> productIds = PRODUCTS.stream().map(product -> {
       UUID id = UuidCreator.getTimeOrderedEpoch();
       jdbc.update("""
@@ -105,13 +106,18 @@ public class SampleDataConfig {
       Channel channel = CHANNELS.get(product.channel());
       // Older deals were a little more expensive, so the same product never repeats a price.
       int round = i / PRODUCTS.size();
+      UUID dealId = UuidCreator.getTimeOrderedEpoch();
+      var sentAt = now.minusHours(i * 9L).minusMinutes(12);
       jdbc.update("""
-          INSERT INTO notifications (id, product_id, platform, external_id, affiliate_url, image_url, price_in_cents,
-              discount_percent, notified_at, channel_external_id, channel_name)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""", UuidCreator.getTimeOrderedEpoch(), productIds.get(index),
+          INSERT INTO deal (id, product_id, store, external_id, affiliate_url, image_url, price_in_cents,
+              discount_percent, created_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""", dealId, productIds.get(index),
           i % 2 == 0 ? "mercadolivre" : "amazon", product.slug(), "https://example.com/" + product.slug(),
-          image(product), product.priceInCents() + round * 1000, Math.max(5, 40 - i),
-          now.minusHours(i * 9L).minusMinutes(12), channel.externalId(), channel.name());
+          image(product), product.priceInCents() + round * 1000, Math.max(5, 40 - i), sentAt);
+      jdbc.update("""
+          INSERT INTO delivery (id, deal_id, bot_id, bot_name, bot_platform, channel_external_id, channel_name, sent_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?)""", UuidCreator.getTimeOrderedEpoch(), dealId, botId, "Sample bot", "DISCORD",
+          channel.externalId(), channel.name(), sentAt);
     }
   }
 

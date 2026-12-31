@@ -2,12 +2,11 @@ package promo.bot.beedle_deals.core.domain;
 
 /** Services whose tokens are configured in the panel. */
 public enum IntegrationProvider {
-  DISCORD(Type.NOTIFICATION),
   ANTHROPIC(Type.LLM),
   GROQ(Type.LLM);
 
   public enum Type {
-    NOTIFICATION, LLM
+    LLM
   }
 
   private final Type type;

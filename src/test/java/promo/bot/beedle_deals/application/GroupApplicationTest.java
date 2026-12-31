@@ -5,69 +5,65 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import promo.bot.beedle_deals.core.domain.Bot;
+import promo.bot.beedle_deals.core.domain.BotPlatform;
 import promo.bot.beedle_deals.core.domain.GroupModel;
+import promo.bot.beedle_deals.core.exceptions.AlreadyExistsException;
+import promo.bot.beedle_deals.core.ports.BotRepositoryPort;
 import promo.bot.beedle_deals.core.ports.GroupRepositoryPort;
-import promo.bot.beedle_deals.core.usecases.GroupUseCases;
 
+import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 public class GroupApplicationTest {
 
-    @Mock
-    private GroupRepositoryPort repository;
+  @Mock
+  private GroupRepositoryPort repository;
 
-    private GroupUseCases groupApplication;
+  @Mock
+  private BotRepositoryPort bots;
 
-    @BeforeEach
-    void setUp() {
-        groupApplication = new GroupApplication(repository);
-    }
+  private GroupApplication application;
 
-    @Test
-    void shouldCreateGroup() {
-        when(repository.saveGroup(any())).thenAnswer(invocation -> invocation.getArgument(0));
+  @BeforeEach
+  void setUp() {
+    application = new GroupApplication(repository, bots);
+  }
 
-        GroupModel result = groupApplication.createGroup("deals-group", "channel-123");
+  @Test
+  void shouldRegisterTheChannelOfABot() {
+    UUID botId = UUID.randomUUID();
+    when(repository.saveGroup(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
-        assertEquals("channel-123", result.getExternalId());
-        assertNotNull(result.getRegisteredAt());
-        verify(repository).saveGroup(any());
-    }
+    GroupModel result = application.createGroup(botId, "deals", "123");
 
-    @Test
-    void shouldDeleteExistingGroup() {
-        when(repository.deleteGroup("channel-123")).thenReturn(true);
+    assertEquals(botId, result.getBotId());
+    assertEquals("123", result.getExternalId());
+  }
 
-        assertTrue(groupApplication.deleteGroup("channel-123"));
-    }
+  @Test
+  void shouldRefuseTheSameChannelTwice() {
+    UUID botId = UUID.randomUUID();
+    when(repository.find(botId, "123"))
+        .thenReturn(Optional.of(new GroupModel(botId, "deals", "123", OffsetDateTime.now())));
 
-    @Test
-    void shouldReturnFalseWhenDeletingNonExistentGroup() {
-        when(repository.deleteGroup("unknown")).thenReturn(false);
+    assertThrows(AlreadyExistsException.class, () -> application.createGroup(botId, "deals", "123"));
+  }
 
-        assertFalse(groupApplication.deleteGroup("unknown"));
-    }
+  @Test
+  void shouldListChannelsWithTheirBot() {
+    Bot bot = new Bot(BotPlatform.DISCORD, "Bot");
+    when(bots.list()).thenReturn(List.of(bot));
+    when(repository.listGroups())
+        .thenReturn(List.of(new GroupModel(bot.getId(), "deals", "123", OffsetDateTime.now())));
 
-    @Test
-    void shouldFindExistingGroup() {
-        var group = new GroupModel("deals-group", "channel-123", null);
-        when(repository.getGroupByExternalId("channel-123")).thenReturn(Optional.of(group));
-
-        Optional<GroupModel> result = groupApplication.getGroup("channel-123");
-
-        assertTrue(result.isPresent());
-        assertEquals("channel-123", result.get().getExternalId());
-    }
-
-    @Test
-    void shouldReturnEmptyWhenGroupNotFound() {
-        when(repository.getGroupByExternalId("unknown")).thenReturn(Optional.empty());
-
-        assertFalse(groupApplication.getGroup("unknown").isPresent());
-    }
+    assertEquals("Bot", application.listChannels().get(0).bot().getName());
+  }
 }

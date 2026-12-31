@@ -2,27 +2,26 @@ package promo.bot.beedle_deals.core.domain;
 
 import com.github.f4b6a3.uuid.UuidCreator;
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import lombok.Setter;
 
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
+/** A channel of one bot. Two bots can be in the same channel of the platform. */
 @Entity
-@Table(name = "chats")
+@Table(name = "chats", uniqueConstraints = @UniqueConstraint(name = "unique_bot_channel",
+    columnNames = { "bot_id", "external_id" }))
 @Getter
-@Setter
-@AllArgsConstructor
 @NoArgsConstructor
-@EqualsAndHashCode
 public class GroupModel {
 
   @Id
   private UUID id;
+
+  @Column(nullable = false, updatable = false)
+  private UUID botId;
 
   private String name;
 
@@ -38,49 +37,17 @@ public class GroupModel {
   @Column(name = "category_name")
   private List<Category> categories;
 
-  public GroupModel(String name, String externalId, OffsetDateTime registeredAt) {
-    this.name = name;
-    this.externalId = externalId;
-    this.registeredAt = registeredAt;
+  public GroupModel(UUID botId, String name, String externalId, OffsetDateTime registeredAt) {
+    this(botId, name, externalId, registeredAt, List.of());
   }
 
-  public GroupModel(String name, String externalId, OffsetDateTime registeredAt, List<Category> categories) {
-    this.name = name;
-    this.externalId = externalId;
-    this.registeredAt = registeredAt;
-    this.categories = categories;
-  }
-
-  @PrePersist
-  protected void onCreate() {
+  public GroupModel(UUID botId, String name, String externalId, OffsetDateTime registeredAt,
+      List<Category> categories) {
     this.id = UuidCreator.getTimeOrderedEpoch();
-  }
-
-  public UUID getId() {
-    return id;
-  }
-
-  public String getName() {
-    return name;
-  }
-
-  public void setName(String name) {
+    this.botId = botId;
     this.name = name;
-  }
-
-  public String getExternalId() {
-    return externalId;
-  }
-
-  public OffsetDateTime getRegisteredAt() {
-    return registeredAt;
-  }
-
-  public List<Category> getCategories() {
-    return categories;
-  }
-
-  public void setCategories(List<Category> categories) {
-    this.categories = categories;
+    this.externalId = externalId;
+    this.registeredAt = registeredAt;
+    this.categories = new java.util.ArrayList<>(categories);
   }
 }

@@ -1,5 +1,6 @@
 package promo.bot.beedle_deals.adapters.in.discord;
 
+import java.util.UUID;
 import jakarta.annotation.Nonnull;
 import lombok.extern.slf4j.Slf4j;
 import net.dv8tion.jda.api.EmbedBuilder;
@@ -10,19 +11,20 @@ import net.dv8tion.jda.api.events.interaction.command.SlashCommandInteractionEve
 import net.dv8tion.jda.api.events.session.ReadyEvent;
 import net.dv8tion.jda.api.hooks.ListenerAdapter;
 import net.dv8tion.jda.api.interactions.commands.build.Commands;
-import org.springframework.stereotype.Component;
 import promo.bot.beedle_deals.core.exceptions.AlreadyExistsException;
 import promo.bot.beedle_deals.core.usecases.GroupUseCases;
 
 import java.awt.*;
 
 @Slf4j
-@Component
 public class DiscordSlashCommandListener extends ListenerAdapter {
     private final GroupUseCases gpApplication;
 
-    public DiscordSlashCommandListener(GroupUseCases gpApp) {
+    private final UUID botId;
+
+    public DiscordSlashCommandListener(GroupUseCases gpApp, UUID botId) {
         this.gpApplication = gpApp;
+        this.botId = botId;
     }
 
     @Override
@@ -41,7 +43,7 @@ public class DiscordSlashCommandListener extends ListenerAdapter {
         if(event.getName().equals("add-channel")) {
             var embed = new EmbedBuilder();
             try {
-                this.gpApplication.createGroup(event.getChannel().getName(), event.getChannelId());
+                this.gpApplication.createGroup(botId, event.getChannel().getName(), event.getChannelId());
                 embed.setTitle("Channel registered successfully!");
                 embed.setDescription("Beedle will ship products here!");
                 embed.setColor(Color.GREEN);

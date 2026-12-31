@@ -2,18 +2,20 @@ package promo.bot.beedle_deals.adapters.in.web.dtos;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
-import promo.bot.beedle_deals.core.domain.NotificationRequestData;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import promo.bot.beedle_deals.core.domain.DealRequest;
+
+import java.util.List;
+import java.util.UUID;
 
 public record SendProductDTO(
-    @Valid ProductDTO product,
-    @NotBlank String externalGroupId,
-    @NotBlank String platform) {
+    @NotNull @Valid ProductDTO product,
+    @NotEmpty List<@NotNull UUID> channelIds,
+    @NotBlank String store) {
 
-  public NotificationRequestData parseToNotificationRequest() {
-    var request = new NotificationRequestData(this.product().name(), this.product().category(), this.platform(),
-        this.product().affiliateUrl(), this.product().imageUrl(), this.product().priceInCents(),
-        this.product().discountPercent(), this.externalGroupId());
-    request.setExternalId(this.product().externalId());
-    return request;
+  public DealRequest toRequest() {
+    return new DealRequest(product.name(), product.category(), store, product.externalId(), product.affiliateUrl(),
+        product.imageUrl(), product.priceInCents(), product.discountPercent(), channelIds);
   }
 }

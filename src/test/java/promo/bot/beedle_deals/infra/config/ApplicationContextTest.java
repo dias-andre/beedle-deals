@@ -18,7 +18,7 @@ import javax.sql.DataSource;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
 // Without tokens, so that nothing connects to a real service.
-@SpringBootTest(properties = { "DISCORD_TOKEN=", "ANTHROPIC_API_KEY=", "GROQ_API_KEY=",
+@SpringBootTest(properties = { "ANTHROPIC_API_KEY=", "GROQ_API_KEY=",
     "SECRET_KEY_FILE=target/test-secret.key",
     "DB_URL=unused", "DB_USER=unused", "DB_PASSWORD=unused", "spring.main.allow-bean-definition-overriding=true" })
 @ActiveProfiles("test")

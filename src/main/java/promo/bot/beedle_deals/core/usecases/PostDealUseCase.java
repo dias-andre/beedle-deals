@@ -1,9 +1,16 @@
 package promo.bot.beedle_deals.core.usecases;
 
+import promo.bot.beedle_deals.core.domain.DealRequest;
+import promo.bot.beedle_deals.core.domain.DealResult;
 import promo.bot.beedle_deals.core.domain.DealSender;
-import promo.bot.beedle_deals.core.domain.NotificationRequestData;
 
+import java.util.List;
+import java.util.UUID;
+
+/** Each destination is independent. Throws only when none of them received the deal. */
 public interface PostDealUseCase {
-  /** {@code sender} is null when the request had no credentials, which only happens outside {@code prod}. */
-  void execute(NotificationRequestData notificationData, DealSender sender);
+  DealResult execute(DealRequest request, DealSender sender);
+
+  /** Sends an existing deal again, with the same message. */
+  DealResult resend(UUID dealId, List<UUID> channelIds, DealSender sender);
 }

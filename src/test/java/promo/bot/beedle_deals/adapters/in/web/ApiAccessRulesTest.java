@@ -10,7 +10,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import promo.bot.beedle_deals.core.domain.ApiKey;
-import promo.bot.beedle_deals.core.domain.BotStatus;
+import promo.bot.beedle_deals.core.domain.BotsStatus;
 import promo.bot.beedle_deals.core.domain.DealSender;
 import promo.bot.beedle_deals.core.domain.LLMStatus;
 import promo.bot.beedle_deals.core.domain.SystemStatus;
@@ -50,7 +50,7 @@ public class ApiAccessRulesTest {
   private static final String BODY = """
       {"product": {"name": "Product", "category": "Eletronicos", "affiliateUrl": "https://example.com",
         "imageUrl": "https://example.com/img.jpg", "priceInCents": 1000, "discountPercent": 10},
-       "externalGroupId": "channel-123", "platform": "some-platform"}
+       "channelIds": ["0198c0de-0000-7000-8000-000000000001"], "store": "some-store"}
       """;
 
   @Autowired
@@ -137,13 +137,13 @@ public class ApiAccessRulesTest {
 
   @Test
   void shouldShowStatusOnlyToPanelUsers() throws Exception {
-    when(systemStatus.get()).thenReturn(new SystemStatus(new BotStatus(true, true, "Beedle", 2),
+    when(systemStatus.get()).thenReturn(new SystemStatus(new BotsStatus(2, 1),
         new LLMStatus(true, "some-model"), "prod"));
 
     mockMvc.perform(get("/api/v1/status")).andExpect(status().isUnauthorized());
     mockMvc.perform(get("/api/v1/status").with(admin()))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.discord.name").value("Beedle"))
+        .andExpect(jsonPath("$.bots.total").value(2))
         .andExpect(jsonPath("$.ai.model").value("some-model"));
   }
 

@@ -18,6 +18,7 @@ import promo.bot.beedle_deals.core.ports.IntegrationPort;
 import promo.bot.beedle_deals.core.ports.IntegrationRepositoryPort;
 import promo.bot.beedle_deals.core.ports.LLMGeneratorPort;
 import promo.bot.beedle_deals.core.ports.SecretCipherPort;
+import promo.bot.beedle_deals.core.usecases.BotUseCases;
 import promo.bot.beedle_deals.core.usecases.IntegrationUseCases;
 
 import java.util.List;
@@ -34,11 +35,10 @@ public class IntegrationConfig {
 
   @Bean
   public IntegrationApplication integrationApplication(IntegrationRepositoryPort repository, SecretCipherPort cipher,
-      List<IntegrationPort> adapters, @Value("${DISCORD_TOKEN:}") String discordToken,
+      List<IntegrationPort> adapters,
       @Value("${ANTHROPIC_API_KEY:}") String anthropicKey, @Value("${ANTHROPIC_MODEL:}") String anthropicModel,
       @Value("${GROQ_API_KEY:}") String groqKey, @Value("${GROQ_MODEL:}") String groqModel) {
     return new IntegrationApplication(repository, cipher, adapters, Map.of(
-        IntegrationProvider.DISCORD, new IntegrationSettings(discordToken, null),
         IntegrationProvider.ANTHROPIC, new IntegrationSettings(anthropicKey,
             anthropicModel.isBlank() ? DEFAULT_ANTHROPIC_MODEL : anthropicModel),
         IntegrationProvider.GROQ, new IntegrationSettings(groqKey,
@@ -55,19 +55,23 @@ public class IntegrationConfig {
   @Order(0)
   static class Connector implements ApplicationRunner {
     private final IntegrationUseCases integrations;
+    private final BotUseCases bots;
 
-    Connector(IntegrationUseCases integrations) {
+    Connector(IntegrationUseCases integrations, BotUseCases bots) {
       this.integrations = integrations;
+      this.bots = bots;
     }
 
     @Override
     public void run(ApplicationArguments arguments) {
       integrations.connectAll();
+      bots.connectAll();
     }
 
     @Scheduled(initialDelay = 1, fixedDelay = 1, timeUnit = TimeUnit.MINUTES)
     void retry() {
       integrations.retryUnavailable();
+      bots.retryUnavailable();
     }
   }
 }

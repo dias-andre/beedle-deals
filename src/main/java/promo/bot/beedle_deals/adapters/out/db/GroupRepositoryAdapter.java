@@ -10,6 +10,7 @@ import promo.bot.beedle_deals.core.ports.GroupRepositoryPort;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 @Repository
 public class GroupRepositoryAdapter implements GroupRepositoryPort {
@@ -24,20 +25,33 @@ public class GroupRepositoryAdapter implements GroupRepositoryPort {
     }
 
     @Override
-    public boolean deleteGroup(String externalId) {
-        int affectedLines = entityManager.createQuery(
-                "DELETE FROM GroupModel c WHERE c.externalId = :externalId"
-                ).setParameter("externalId", externalId).executeUpdate();
-
-        return affectedLines > 0;
+    public boolean deleteGroup(UUID id) {
+        return find(id).map(group -> {
+            entityManager.remove(group);
+            return true;
+        }).orElse(false);
     }
 
     @Override
-    public Optional<GroupModel> getGroupByExternalId(String externalId) {
-        GroupModel group = entityManager.createQuery("SELECT c FROM GroupModel c WHERE c.externalId = :externalId", GroupModel.class)
+    public void deleteByBot(UUID botId) {
+        entityManager.createQuery("SELECT c FROM GroupModel c WHERE c.botId = :botId", GroupModel.class)
+                .setParameter("botId", botId)
+                .getResultList()
+                .forEach(entityManager::remove);
+    }
+
+    @Override
+    public Optional<GroupModel> find(UUID id) {
+        return Optional.ofNullable(entityManager.find(GroupModel.class, id));
+    }
+
+    @Override
+    public Optional<GroupModel> find(UUID botId, String externalId) {
+        GroupModel group = entityManager.createQuery(
+                "SELECT c FROM GroupModel c WHERE c.botId = :botId AND c.externalId = :externalId", GroupModel.class)
+                .setParameter("botId", botId)
                 .setParameter("externalId", externalId)
                 .getSingleResultOrNull();
-
         return Optional.ofNullable(group);
     }
 
@@ -63,10 +77,10 @@ public class GroupRepositoryAdapter implements GroupRepositoryPort {
     public void addGroupCategory(Category category, GroupModel group) {
         int affectedLines = entityManager.createNativeQuery("""
             INSERT INTO chats_categories (chat_id, category_name)
-            SELECT id, :category_name FROM chats WHERE external_id = :external_id
+            SELECT id, :category_name FROM chats WHERE id = :id
         """)
                 .setParameter("category_name", category.name())
-                .setParameter("external_id", group.getExternalId())
+                .setParameter("id", group.getId())
                 .executeUpdate();
 
         if(affectedLines == 0) {
@@ -79,10 +93,10 @@ public class GroupRepositoryAdapter implements GroupRepositoryPort {
         int affectedLines = entityManager.createNativeQuery("""
             DELETE FROM chats_categories 
             WHERE category_name = :category_name
-            AND chat_id = (SELECT id FROM chats WHERE external_id = :external_id)
+            AND chat_id = :id
         """)
                 .setParameter("category_name", category.name())
-                .setParameter("external_id", group.getExternalId())
+                .setParameter("id", group.getId())
                 .executeUpdate();
 
         if(affectedLines == 0) {

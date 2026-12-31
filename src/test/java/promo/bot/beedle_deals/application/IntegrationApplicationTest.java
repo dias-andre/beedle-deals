@@ -24,7 +24,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static promo.bot.beedle_deals.core.domain.IntegrationProvider.ANTHROPIC;
-import static promo.bot.beedle_deals.core.domain.IntegrationProvider.DISCORD;
 import static promo.bot.beedle_deals.core.domain.IntegrationProvider.GROQ;
 
 @DataJpaTest
@@ -38,24 +37,21 @@ public class IntegrationApplicationTest {
   @Autowired
   private IntegrationRepositoryAdapter repository;
 
-  private final IntegrationPort discord = mock(IntegrationPort.class);
   private final IntegrationPort anthropic = mock(IntegrationPort.class);
   private final IntegrationPort groq = mock(IntegrationPort.class);
 
   @BeforeEach
   void setUp() {
-    when(discord.provider()).thenReturn(DISCORD);
     when(anthropic.provider()).thenReturn(ANTHROPIC);
     when(groq.provider()).thenReturn(GROQ);
   }
 
-  private IntegrationApplication application(String discordToken, String keyFile) {
+  private IntegrationApplication application(String groqKey, String keyFile) {
     Map<IntegrationProvider, IntegrationSettings> environment = Map.of(
-        DISCORD, new IntegrationSettings(discordToken, null),
         ANTHROPIC, new IntegrationSettings("env-key-1234", "default-model"),
-        GROQ, new IntegrationSettings("", "groq-model"));
+        GROQ, new IntegrationSettings(groqKey, "groq-model"));
     return new IntegrationApplication(repository, new AesGcmSecretCipher(folder.resolve(keyFile).toString()),
-        List.of(discord, anthropic, groq), environment);
+        List.of(anthropic, groq), environment);
   }
 
   private IntegrationApplication application() {
@@ -64,17 +60,17 @@ public class IntegrationApplicationTest {
 
   @Test
   void shouldStoreTheTokenEncryptedAndUseItAfterRestart() {
-    var status = application().update(DISCORD, " panel-token-9876 ", null);
+    var status = application().update(GROQ, " panel-token-9876 ", null);
 
     assertEquals(Source.PANEL, status.source());
     assertEquals("9876", status.lastFour());
-    verify(discord).connect(new IntegrationSettings("panel-token-9876", null));
-    assertFalse(repository.find(DISCORD).orElseThrow().getEncryptedToken().contains("panel-token"));
+    verify(groq).connect(new IntegrationSettings("panel-token-9876", "groq-model"));
+    assertFalse(repository.find(GROQ).orElseThrow().getEncryptedToken().contains("panel-token"));
 
-    clearInvocations(discord);
+    clearInvocations(groq);
     // The panel wins over the environment.
     application("env-token", "secret.key").connectAll();
-    verify(discord).connect(new IntegrationSettings("panel-token-9876", null));
+    verify(groq).connect(new IntegrationSettings("panel-token-9876", "groq-model"));
   }
 
   @Test
@@ -83,16 +79,15 @@ public class IntegrationApplicationTest {
     application.connectAll();
 
     verify(anthropic).connect(new IntegrationSettings("env-key-1234", "default-model"));
-    verify(discord, never()).connect(any());
+    verify(groq, never()).connect(any());
     assertEquals(Source.ENVIRONMENT, application.get(ANTHROPIC).source());
-    assertEquals(Source.NONE, application.get(DISCORD).source());
-    assertNull(application.get(DISCORD).lastFour());
+    assertEquals(Source.NONE, application.get(GROQ).source());
+    assertNull(application.get(GROQ).lastFour());
   }
 
   @Test
   void shouldChangeOnlyTheModel() {
-    var application = application();
-    var status = application.update(ANTHROPIC, "", "other-model");
+    var status = application().update(ANTHROPIC, "", "other-model");
 
     assertEquals("other-model", status.model());
     assertEquals(Source.ENVIRONMENT, status.source());
@@ -111,66 +106,66 @@ public class IntegrationApplicationTest {
   void shouldRefuseMissingOrMalformedToken() {
     var application = application();
     for (String token : new String[] { null, " ", "two words", "line\nbreak", "acentuação" }) {
-      assertThrows(UnprocessableEntityException.class, () -> application.update(DISCORD, token, null));
+      assertThrows(UnprocessableEntityException.class, () -> application.update(GROQ, token, null));
     }
-    verify(discord, never()).connect(any());
-    assertTrue(repository.find(DISCORD).isEmpty());
+    verify(groq, never()).connect(any());
+    assertTrue(repository.find(GROQ).isEmpty());
   }
 
   @Test
   void shouldGoBackToTheEnvironmentWhenRemoved() {
     var application = application("env-token-1111", "secret.key");
-    application.update(DISCORD, "panel-token", null);
+    application.update(GROQ, "panel-token", null);
 
-    var status = application.remove(DISCORD);
+    var status = application.remove(GROQ);
 
     assertEquals(Source.ENVIRONMENT, status.source());
-    verify(discord).disconnect();
-    verify(discord).connect(new IntegrationSettings("env-token-1111", null));
+    verify(groq).disconnect();
+    verify(groq).connect(new IntegrationSettings("env-token-1111", "groq-model"));
   }
 
   @Test
   void shouldRetryOnlyWhatCouldNotBeReached() {
     var application = application("env-token", "secret.key");
-    doThrow(new IntegrationUnavailableException("offline")).when(discord).connect(any());
+    doThrow(new IntegrationUnavailableException("offline")).when(groq).connect(any());
     doThrow(new UnprocessableEntityException("refused")).when(anthropic).connect(any());
 
     application.connectAll();
-    assertEquals("offline", application.get(DISCORD).problem());
+    assertEquals("offline", application.get(GROQ).problem());
     assertEquals("refused", application.get(ANTHROPIC).problem());
 
-    doNothing().when(discord).connect(any());
+    doNothing().when(groq).connect(any());
     application.retryUnavailable();
     application.retryUnavailable();
 
-    assertNull(application.get(DISCORD).problem());
-    verify(discord, times(2)).connect(any());
+    assertNull(application.get(GROQ).problem());
+    verify(groq, times(2)).connect(any());
     verify(anthropic, times(1)).connect(any());
+  }
+
+  @Test
+  void shouldAskForTheTokenAgainWhenTheKeyWasLost() {
+    application().update(GROQ, "panel-token-9876", null);
+
+    var restarted = application("", "another.key");
+    restarted.connectAll();
+    var status = restarted.get(GROQ);
+
+    assertEquals(Source.NONE, status.source());
+    assertTrue(status.problem().contains("9876"));
+    assertNull(restarted.update(GROQ, "panel-token-9876", null).problem());
   }
 
   @Test
   void shouldTellWhatIsStoredInTheDatabase() {
     var application = application("env-token-1111", "secret.key");
-    assertNull(application.get(DISCORD).stored());
+    assertNull(application.get(GROQ).stored());
     // Only the model is saved, the token stays in the environment.
     assertNull(application.update(ANTHROPIC, null, "other-model").stored());
 
-    assertEquals("9876", application.update(DISCORD, "panel-token-9876", null).stored().lastFour());
+    assertEquals("9876", application.update(GROQ, "panel-token-9876", null).stored().lastFour());
     // Still listed when the encryption key is lost, so that it can be removed.
-    assertEquals("9876", application("", "another.key").get(DISCORD).stored().lastFour());
-  }
-
-  @Test
-  void shouldAskForTheTokenAgainWhenTheKeyWasLost() {
-    application().update(DISCORD, "panel-token-9876", null);
-
-    var restarted = application("", "another.key");
-    restarted.connectAll();
-    var status = restarted.get(DISCORD);
-
-    assertEquals(Source.NONE, status.source());
-    assertTrue(status.problem().contains("9876"));
-    assertNull(restarted.update(DISCORD, "panel-token-9876", null).problem());
+    assertEquals("9876", application("", "another.key").get(GROQ).stored().lastFour());
   }
 
   @Test
@@ -203,9 +198,6 @@ public class IntegrationApplicationTest {
 
   @Test
   void shouldOnlyChooseAnAiWithAToken() {
-    var application = application();
-
-    assertThrows(UnprocessableEntityException.class, () -> application.activate(GROQ));
-    assertThrows(UnprocessableEntityException.class, () -> application.activate(DISCORD));
+    assertThrows(UnprocessableEntityException.class, () -> application().activate(GROQ));
   }
 }

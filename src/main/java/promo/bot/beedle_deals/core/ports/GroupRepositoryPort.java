@@ -5,11 +5,14 @@ import promo.bot.beedle_deals.core.domain.GroupModel;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 public interface GroupRepositoryPort {
     GroupModel saveGroup(GroupModel gp);
-    boolean deleteGroup(String externalId);
-    Optional<GroupModel> getGroupByExternalId(String externalId);
+    boolean deleteGroup(UUID id);
+    void deleteByBot(UUID botId);
+    Optional<GroupModel> find(UUID id);
+    Optional<GroupModel> find(UUID botId, String externalId);
     List<GroupModel> listGroups();
     List<GroupModel> listGroupsByCategory(Category category);
     void addGroupCategory(Category category, GroupModel group);

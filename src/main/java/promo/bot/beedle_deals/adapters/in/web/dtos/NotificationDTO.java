@@ -1,33 +1,37 @@
 package promo.bot.beedle_deals.adapters.in.web.dtos;
 
+import promo.bot.beedle_deals.core.domain.BotPlatform;
 import promo.bot.beedle_deals.core.domain.DealSender;
-import promo.bot.beedle_deals.core.domain.NotificationModel;
+import promo.bot.beedle_deals.core.domain.Delivery;
 
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
-/** The channel and sender fields are null in notifications sent before they started being stored. */
+/** One delivery. The bot, channel and sender fields are null in deals sent before they started being stored. */
 public record NotificationDTO(
     UUID id,
+    UUID dealId,
     String productName,
     String title,
-    String platform,
+    String description,
+    String store,
     Integer priceInCents,
     Integer discountPercent,
     String affiliateUrl,
     String imageUrl,
-    String channelExternalId,
+    String botName,
+    BotPlatform botPlatform,
     String channelName,
     DealSender.Type senderType,
     String senderName,
-    OffsetDateTime notifiedAt) {
+    OffsetDateTime sentAt) {
 
-  public static NotificationDTO from(NotificationModel notification) {
-    var product = notification.getProduct();
-    return new NotificationDTO(notification.getId(), product.getName(), product.getGeneratedTitle(),
-        notification.getPlatform(), notification.getPriceInCents(), notification.getDiscountPercent(),
-        notification.getAffiliateUrl(), notification.getImageUrl(), notification.getChannelExternalId(),
-        notification.getChannelName(), notification.getSenderType(),
-        notification.getSenderName(), notification.getNotifiedAt());
+  public static NotificationDTO from(Delivery delivery) {
+    var deal = delivery.getDeal();
+    var product = deal.getProduct();
+    return new NotificationDTO(delivery.getId(), deal.getId(), product.getName(), product.getGeneratedTitle(),
+        product.getGeneratedDescription(), deal.getStore(), deal.getPriceInCents(), deal.getDiscountPercent(),
+        deal.getAffiliateUrl(), deal.getImageUrl(), delivery.getBotName(), delivery.getBotPlatform(),
+        delivery.getChannelName(), delivery.getSenderType(), delivery.getSenderName(), delivery.getSentAt());
   }
 }

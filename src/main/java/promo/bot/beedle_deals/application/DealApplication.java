@@ -1,105 +1,89 @@
 package promo.bot.beedle_deals.application;
 
-import java.text.Normalizer;
-import java.util.Locale;
-
-import jakarta.transaction.Transactional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import promo.bot.beedle_deals.core.domain.Channel;
+import promo.bot.beedle_deals.core.domain.DealRequest;
+import promo.bot.beedle_deals.core.domain.DealResult;
 import promo.bot.beedle_deals.core.domain.DealSender;
-import promo.bot.beedle_deals.core.domain.NotificationModel;
-import promo.bot.beedle_deals.core.domain.NotificationRequestData;
-import promo.bot.beedle_deals.core.domain.ProductModel;
+import promo.bot.beedle_deals.core.domain.DeliveryResult;
 import promo.bot.beedle_deals.core.exceptions.AlreadyExistsException;
+import promo.bot.beedle_deals.core.exceptions.NotFoundException;
 import promo.bot.beedle_deals.core.exceptions.NotificationDeliveryException;
 import promo.bot.beedle_deals.core.exceptions.UnprocessableEntityException;
-import promo.bot.beedle_deals.core.ports.GroupRepositoryPort;
-import promo.bot.beedle_deals.core.ports.LLMGeneratorPort;
-import promo.bot.beedle_deals.core.ports.NotificationRepositoryPort;
-import promo.bot.beedle_deals.core.ports.NotificationServicePort;
-import promo.bot.beedle_deals.core.ports.ProductRepositoryPort;
+import promo.bot.beedle_deals.core.usecases.GroupUseCases;
 import promo.bot.beedle_deals.core.usecases.PostDealUseCase;
 
-public class DealApplication implements PostDealUseCase {
-  private final GroupRepositoryPort groupRepository;
-  private final ProductRepositoryPort productRepository;
-  private final NotificationRepositoryPort notificationRepository;
-  private final NotificationServicePort notificationService;
-  private final LLMGeneratorPort llmGenerator;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
-  public DealApplication(GroupRepositoryPort groupRepository, ProductRepositoryPort productRepository,
-      NotificationRepositoryPort notificationRepository, NotificationServicePort notificationService,
-      LLMGeneratorPort llmGenerator) {
-    this.groupRepository = groupRepository;
-    this.productRepository = productRepository;
-    this.notificationRepository = notificationRepository;
-    this.notificationService = notificationService;
-    this.llmGenerator = llmGenerator;
+public class DealApplication implements PostDealUseCase {
+  private static final Logger log = LoggerFactory.getLogger(DealApplication.class);
+
+  private final GroupUseCases channels;
+  private final DealPreparation preparation;
+  private final DeliveryExecutor executor;
+
+  public DealApplication(GroupUseCases channels, DealPreparation preparation, DeliveryExecutor executor) {
+    this.channels = channels;
+    this.preparation = preparation;
+    this.executor = executor;
   }
 
   @Override
-  @Transactional
-  public void execute(NotificationRequestData notificationData, DealSender sender) {
-    if (notificationData.getExternalGroupId().isEmpty()) {
-      throw new UnprocessableEntityException("The externalGroupId must be a valid string");
-    }
-    var gpFound = this.groupRepository.getGroupByExternalId(notificationData.getExternalGroupId())
-        .orElseThrow(() -> new NotificationDeliveryException("Group not found!"));
-
-    NotificationModel payload = new NotificationModel();
-    ProductModel product;
-
-    String canonicalSlug = this.llmGenerator.generateCanonicalSlug(notificationData.getProductName());
-    // Falls back to the canonical slug when the caller did not send the platform's own product id.
-    String externalId = notificationData.getExternalId() != null && !notificationData.getExternalId().isBlank()
-        ? notificationData.getExternalId()
-        : canonicalSlug;
-
-    // Same platform + product + price was already announced: skip before spending LLM calls or writing anything.
-    if (this.notificationRepository.existsByDeal(notificationData.getPlatform(), externalId,
-        notificationData.getPriceInCents())) {
-      throw new AlreadyExistsException("This deal was already notified (platform=%s, externalId=%s, price=%d)"
-          .formatted(notificationData.getPlatform(), externalId, notificationData.getPriceInCents()));
-    }
-
-    var productFound = this.productRepository.getByCanonicalSlug(canonicalSlug);
-    if (productFound.isPresent()) {
-      product = productFound.get();
-    } else {
-      product = new ProductModel();
-      product.setName(notificationData.getProductName());
-      product.setCanonicalSlug(canonicalSlug);
-      product.setTagSlug(toSlug(notificationData.getRawCategory()));
-
-      var generatedCopy = this.llmGenerator.generateSalesCopy(product, notificationData.getRawCategory());
-      product.setGeneratedTitle(generatedCopy.getTitle());
-      product.setGeneratedDescription(generatedCopy.getDescription());
-      this.productRepository.create(product);
-    }
-
-    payload.setProduct(product);
-    payload.setPlatform(notificationData.getPlatform());
-    payload.setExternalId(externalId);
-    payload.setAffiliateUrl(notificationData.getAffiliateUrl());
-    payload.setImageUrl(notificationData.getImageUrl());
-    payload.setPriceInCents(notificationData.getPriceInCents());
-    payload.setDiscountPercent(notificationData.getDiscountPercent());
-    payload.setChannelExternalId(gpFound.getExternalId());
-    payload.setChannelName(gpFound.getName());
-    if (sender != null) {
-      payload.setSenderType(sender.type());
-      payload.setSenderName(sender.name());
-    }
-    // Saved first so that a duplicate fails before the post; a failed post rolls the transaction back.
-    this.notificationRepository.save(payload);
-    this.notificationService.sendNotification(payload, gpFound);
+  public DealResult execute(DealRequest request, DealSender sender) {
+    // Checked before spending LLM calls.
+    List<Channel> destinations = destinations(request.channelIds());
+    return send(preparation.prepare(request).getId(), destinations, sender);
   }
 
-  private static String toSlug(String value) {
-    if (value == null)
-      return "";
-    return Normalizer.normalize(value, Normalizer.Form.NFD)
-        .replaceAll("\\p{M}", "")
-        .toLowerCase(Locale.ROOT)
-        .replaceAll("[^a-z0-9]+", "-")
-        .replaceAll("^-+|-+$", "");
+  @Override
+  public DealResult resend(UUID dealId, List<UUID> channelIds, DealSender sender) {
+    return send(dealId, destinations(channelIds), sender);
+  }
+
+  private List<Channel> destinations(List<UUID> channelIds) {
+    if (channelIds == null || channelIds.isEmpty()) {
+      throw new UnprocessableEntityException("Choose at least one channel");
+    }
+    Map<UUID, Channel> byId = channels.listChannels().stream()
+        .collect(Collectors.toMap(channel -> channel.group().getId(), Function.identity()));
+    return channelIds.stream().distinct().map(id -> {
+      Channel channel = byId.get(id);
+      if (channel == null) {
+        throw new NotFoundException("Channel %s not found".formatted(id));
+      }
+      return channel;
+    }).toList();
+  }
+
+  private DealResult send(UUID dealId, List<Channel> destinations, DealSender sender) {
+    List<DeliveryResult> results = new ArrayList<>();
+    RuntimeException firstFailure = null;
+    for (Channel channel : destinations) {
+      String error = null;
+      try {
+        executor.deliver(dealId, channel, sender);
+      } catch (RuntimeException e) {
+        firstFailure = firstFailure == null ? e : firstFailure;
+        if (e instanceof AlreadyExistsException || e instanceof NotificationDeliveryException
+            || e instanceof NotFoundException) {
+          error = e.getMessage();
+        } else {
+          log.error("Could not send the deal {} to the channel {}", dealId, channel.group().getId(), e);
+          error = "Could not send it. Check the server log";
+        }
+      }
+      results.add(new DeliveryResult(channel.group().getId(), channel.group().getName(), channel.bot().getName(),
+          error == null, error));
+    }
+    if (results.stream().noneMatch(DeliveryResult::sent)) {
+      throw firstFailure;
+    }
+    return new DealResult(dealId, results);
   }
 }

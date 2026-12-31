@@ -9,8 +9,14 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import promo.bot.beedle_deals.core.domain.Bot;
+import promo.bot.beedle_deals.core.domain.BotPlatform;
+import promo.bot.beedle_deals.core.domain.Deal;
+import promo.bot.beedle_deals.core.domain.DealResult;
 import promo.bot.beedle_deals.core.domain.DealSender;
-import promo.bot.beedle_deals.core.domain.NotificationModel;
+import promo.bot.beedle_deals.core.domain.Delivery;
+import promo.bot.beedle_deals.core.domain.DeliveryResult;
+import promo.bot.beedle_deals.core.domain.GroupModel;
 import promo.bot.beedle_deals.core.domain.PageResult;
 import promo.bot.beedle_deals.core.domain.ProductModel;
 import promo.bot.beedle_deals.core.exceptions.AlreadyExistsException;
@@ -22,6 +28,8 @@ import promo.bot.beedle_deals.core.usecases.ListNotificationsUseCase;
 import promo.bot.beedle_deals.core.usecases.PostDealUseCase;
 import promo.bot.beedle_deals.infra.config.SecurityConfig;
 
+import java.time.OffsetDateTime;
+import java.util.UUID;
 import java.util.List;
 import java.util.Map;
 
@@ -57,6 +65,8 @@ public class NotificationControllerTest {
   @MockitoBean
   private ApiKeyUseCases apiKeys;
 
+  private static final String CHANNEL = "0198c0de-0000-7000-8000-000000000001";
+
   @BeforeEach
   void setUp() {
     when(auth.isSessionValid(any(), anyInt())).thenReturn(true);
@@ -66,17 +76,17 @@ public class NotificationControllerTest {
   void shouldListHistory() throws Exception {
     var product = new ProductModel();
     product.setName("Gaming Headset");
-    var notification = new NotificationModel();
-    notification.setProduct(product);
-    notification.setChannelName("deals");
-    notification.setSenderType(DealSender.Type.USER);
-    notification.setSenderName("andre");
+    var bot = new Bot(BotPlatform.DISCORD, "Deals bot");
+    var channel = new GroupModel(bot.getId(), "deals", "123", OffsetDateTime.now());
+    var notification = new Delivery(new Deal(product, "store", "1", 100), bot, channel,
+        new DealSender(DealSender.Type.USER, "andre"));
     when(history.list(2, 5)).thenReturn(new PageResult<>(List.of(notification), 11));
 
     mockMvc.perform(get("/api/v1/notifications?page=2&size=5").with(admin()))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.items[0].productName").value("Gaming Headset"))
         .andExpect(jsonPath("$.items[0].channelName").value("deals"))
+        .andExpect(jsonPath("$.items[0].botName").value("Deals bot"))
         .andExpect(jsonPath("$.items[0].senderType").value("USER"))
         .andExpect(jsonPath("$.items[0].senderName").value("andre"))
         .andExpect(jsonPath("$.page").value(2))
@@ -98,6 +108,9 @@ public class NotificationControllerTest {
 
   @Test
   void shouldReturn200WhenNotificationIsSent() throws Exception {
+    when(dealUseCase.execute(any(), any())).thenReturn(new DealResult(UUID.randomUUID(),
+        List.of(new DeliveryResult(UUID.fromString(CHANNEL), "deals", "Deals bot", true, null))));
+
     var body = Map.of(
         "product", Map.of(
             "name", "Gaming Headset",
@@ -106,18 +119,18 @@ public class NotificationControllerTest {
             "imageUrl", "https://example.com/img.jpg",
             "priceInCents", 19990,
             "discountPercent", 25),
-        "externalGroupId", "123456789012345678",
-        "platform", "some-platform");
+        "channelIds", List.of(CHANNEL),
+        "store", "some-store");
 
     mockMvc.perform(post("/api/v1/notifications")
         .contentType(MediaType.APPLICATION_JSON)
         .content(objectMapper.writeValueAsString(body)))
         .andExpect(status().isOk())
-        .andExpect(content().string("Notification sent"));
+        .andExpect(jsonPath("$.deliveries[0].sent").value(true));
   }
 
   @Test
-  void shouldReturn400WhenExternalGroupIdIsBlank() throws Exception {
+  void shouldReturn400WhenNoChannelIsChosen() throws Exception {
     var body = Map.of(
         "product", Map.of(
             "name", "Product",
@@ -126,8 +139,8 @@ public class NotificationControllerTest {
             "imageUrl", "https://example.com/img.jpg",
             "priceInCents", 1000,
             "discountPercent", 10),
-        "externalGroupId", "",
-        "platform", "some-platform");
+        "channelIds", List.of(),
+        "store", "some-store");
 
     mockMvc.perform(post("/api/v1/notifications")
         .contentType(MediaType.APPLICATION_JSON)
@@ -145,8 +158,8 @@ public class NotificationControllerTest {
             "imageUrl", "https://example.com/img.jpg",
             "priceInCents", 1000,
             "discountPercent", 10),
-        "externalGroupId", "channel-123",
-        "platform", "some-platform");
+        "channelIds", List.of(CHANNEL),
+        "store", "some-store");
 
     mockMvc.perform(post("/api/v1/notifications")
         .contentType(MediaType.APPLICATION_JSON)
@@ -164,8 +177,8 @@ public class NotificationControllerTest {
             "imageUrl", "https://example.com/img.jpg",
             "priceInCents", 1000,
             "discountPercent", 10),
-        "externalGroupId", "channel-123",
-        "platform", "some-platform");
+        "channelIds", List.of(CHANNEL),
+        "store", "some-store");
 
     mockMvc.perform(post("/api/v1/notifications")
         .contentType(MediaType.APPLICATION_JSON)
@@ -183,8 +196,8 @@ public class NotificationControllerTest {
             "imageUrl", "https://example.com/img.jpg",
             "priceInCents", -1,
             "discountPercent", 10),
-        "externalGroupId", "channel-123",
-        "platform", "some-platform");
+        "channelIds", List.of(CHANNEL),
+        "store", "some-store");
 
     mockMvc.perform(post("/api/v1/notifications")
         .contentType(MediaType.APPLICATION_JSON)
@@ -204,8 +217,8 @@ public class NotificationControllerTest {
             "imageUrl", "https://example.com/img.jpg",
             "priceInCents", 1000,
             "discountPercent", 10),
-        "externalGroupId", "channel-123",
-        "platform", "some-platform");
+        "channelIds", List.of(CHANNEL),
+        "store", "some-store");
 
     mockMvc.perform(post("/api/v1/notifications")
         .contentType(MediaType.APPLICATION_JSON)
@@ -225,8 +238,8 @@ public class NotificationControllerTest {
             "imageUrl", "https://example.com/img.jpg",
             "priceInCents", 1000,
             "discountPercent", 10),
-        "externalGroupId", "channel-123",
-        "platform", "some-platform");
+        "channelIds", List.of(CHANNEL),
+        "store", "some-store");
 
     mockMvc.perform(post("/api/v1/notifications")
         .contentType(MediaType.APPLICATION_JSON)
@@ -246,8 +259,8 @@ public class NotificationControllerTest {
             "imageUrl", "https://example.com/img.jpg",
             "priceInCents", 1000,
             "discountPercent", 10),
-        "externalGroupId", "channel-123",
-        "platform", "some-platform");
+        "channelIds", List.of(CHANNEL),
+        "store", "some-store");
 
     mockMvc.perform(post("/api/v1/notifications")
         .contentType(MediaType.APPLICATION_JSON)

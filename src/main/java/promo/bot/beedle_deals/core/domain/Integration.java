@@ -40,8 +40,7 @@ public class Integration {
   public Integration(IntegrationProvider provider) {
     this.provider = provider;
     this.type = provider.getType();
-    // There is a single notification service, but the AI in use is chosen among several.
-    this.active = provider.getType() != IntegrationProvider.Type.LLM;
+    this.active = false;
     this.updatedAt = OffsetDateTime.now();
   }
 

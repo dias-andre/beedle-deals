@@ -1,13 +1,16 @@
 package promo.bot.beedle_deals.core.usecases;
 
+import promo.bot.beedle_deals.core.domain.Channel;
 import promo.bot.beedle_deals.core.domain.GroupModel;
 
 import java.util.List;
-import java.util.Optional;
+import java.util.UUID;
 
 public interface GroupUseCases {
-    GroupModel createGroup(String name, String externalId);
-    boolean deleteGroup(String externalId);
-    Optional<GroupModel> getGroup(String externalId);
-    List<GroupModel> listGroups();
+  /** @throws promo.bot.beedle_deals.core.exceptions.AlreadyExistsException when the bot already has this channel */
+  GroupModel createGroup(UUID botId, String name, String externalId);
+
+  boolean deleteGroup(UUID id);
+
+  List<Channel> listChannels();
 }

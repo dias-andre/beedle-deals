@@ -7,6 +7,9 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import promo.bot.beedle_deals.core.domain.Bot;
+import promo.bot.beedle_deals.core.domain.BotPlatform;
+import promo.bot.beedle_deals.core.domain.Channel;
 import promo.bot.beedle_deals.core.domain.GroupModel;
 import promo.bot.beedle_deals.core.usecases.AdminAuthUseCases;
 import promo.bot.beedle_deals.core.usecases.ApiKeyUseCases;
@@ -15,6 +18,7 @@ import promo.bot.beedle_deals.infra.config.SecurityConfig;
 
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -49,21 +53,25 @@ public class GroupControllerTest {
 
   @Test
   void shouldListChannels() throws Exception {
-    when(groups.listGroups()).thenReturn(List.of(new GroupModel("deals", "123", OffsetDateTime.now())));
+    var bot = new Bot(BotPlatform.DISCORD, "Deals bot");
+    when(groups.listChannels())
+        .thenReturn(List.of(new Channel(new GroupModel(bot.getId(), "deals", "123", OffsetDateTime.now()), bot)));
 
     mockMvc.perform(get("/api/v1/groups").with(admin()))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$[0].externalId").value("123"))
-        .andExpect(jsonPath("$[0].name").value("deals"));
+        .andExpect(jsonPath("$[0].name").value("deals"))
+        .andExpect(jsonPath("$[0].botName").value("Deals bot"));
   }
 
   @Test
   void shouldDeleteChannel() throws Exception {
-    when(groups.deleteGroup("123")).thenReturn(true);
+    UUID id = UUID.randomUUID();
+    when(groups.deleteGroup(id)).thenReturn(true);
 
-    mockMvc.perform(delete("/api/v1/groups/123").with(admin()).with(csrf()))
+    mockMvc.perform(delete("/api/v1/groups/" + id).with(admin()).with(csrf()))
         .andExpect(status().isNoContent());
-    mockMvc.perform(delete("/api/v1/groups/unknown").with(admin()).with(csrf()))
+    mockMvc.perform(delete("/api/v1/groups/" + UUID.randomUUID()).with(admin()).with(csrf()))
         .andExpect(status().isNotFound());
   }
 
