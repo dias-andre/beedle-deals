@@ -18,7 +18,7 @@ export default function ChannelPicker({ channels, selected, onChange }: Props) {
     <fieldset className="space-y-3">
       <legend className="mb-1.5 font-medium">Send to</legend>
       {channels.length === 0 && (
-        <p className="text-sm text-muted">No channels yet. Run /add-channel in a channel to register it.</p>
+        <p className="text-sm text-muted">No channels yet. Run /add-channel (on Telegram, /add_channel) in a channel to register it.</p>
       )}
       {bots.map(([botId, botName]) => (
         <div key={botId} className="space-y-1.5">

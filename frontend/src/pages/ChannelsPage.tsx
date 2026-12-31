@@ -17,8 +17,7 @@ export default function ChannelsPage() {
     <>
       <PageHeader title="Channels">
         <p className="text-muted">
-          Where your bots can post. To register a channel, run <strong className="text-ink">/add-channel</strong> inside it
-          on Discord.
+          Where your bots can post. To register a channel, run <strong className="text-ink">/add-channel</strong> (on Telegram, <strong className="text-ink">/add_channel</strong>) inside it.
         </p>
       </PageHeader>
       {error && <ErrorMessage>{error}</ErrorMessage>}

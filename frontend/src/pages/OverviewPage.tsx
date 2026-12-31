@@ -125,7 +125,7 @@ export default function OverviewPage() {
             linkLabel="Manage channels"
             names={channels.data?.map((channel) => `#${channel.name} (${channel.botName})`)}
             error={channels.error}
-            empty={<p className="text-muted">Run /add-channel in a channel to register it.</p>}
+            empty={<p className="text-muted">Run /add-channel (on Telegram, /add_channel) in a channel to register it.</p>}
           />
           <NameList
             title="Users"

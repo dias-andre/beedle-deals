@@ -49,7 +49,7 @@ export default function GettingStartedPage() {
           <section className="space-y-2">
             <h2 className="text-xl">Choose where to post</h2>
             <p>
-              In each channel that will receive deals, run <strong>/add-channel</strong>. The channel is registered for the bot that
+              In each channel that will receive deals, run <strong>/add-channel</strong> (on Telegram, <strong>/add_channel</strong>). The channel is registered for the bot that
               answers the command.
             </p>
           </section>

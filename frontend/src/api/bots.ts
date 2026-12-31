@@ -1,8 +1,8 @@
 import { apiGet, apiRequest } from './client.ts'
 
-export type BotPlatform = 'DISCORD'
+export type BotPlatform = 'DISCORD' | 'TELEGRAM'
 
-export const platformNames: Record<BotPlatform, string> = { DISCORD: 'Discord' }
+export const platformNames: Record<BotPlatform, string> = { DISCORD: 'Discord', TELEGRAM: 'Telegram (experimental)' }
 
 export interface Bot {
   id: string

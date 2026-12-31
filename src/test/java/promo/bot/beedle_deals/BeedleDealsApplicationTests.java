@@ -12,6 +12,7 @@ import promo.bot.beedle_deals.adapters.in.web.IntegrationControllerTest;
 import promo.bot.beedle_deals.adapters.out.AesGcmSecretCipherTest;
 import promo.bot.beedle_deals.adapters.out.DiscordBotSessionTest;
 import promo.bot.beedle_deals.application.BotApplicationTest;
+import promo.bot.beedle_deals.adapters.out.TelegramPlatformTest;
 import promo.bot.beedle_deals.application.IntegrationApplicationTest;
 import promo.bot.beedle_deals.adapters.out.GroqLLMGeneratorTest;
 import promo.bot.beedle_deals.adapters.out.db.AdminUserRepositoryAdapterTest;
@@ -37,6 +38,7 @@ import promo.bot.beedle_deals.infra.config.WebConfigTest;
     AesGcmSecretCipherTest.class,
     DiscordBotSessionTest.class,
     BotApplicationTest.class,
+    TelegramPlatformTest.class,
     GroqLLMGeneratorTest.class,
     IntegrationApplicationTest.class,
     IntegrationControllerTest.class,

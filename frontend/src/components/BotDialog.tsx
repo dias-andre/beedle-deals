@@ -19,7 +19,7 @@ export default function BotDialog({ bot, onSaved, onClose }: { bot?: Bot; onSave
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const [changingToken, setChangingToken] = useState(!bot)
-  const { tokenLabel, steps } = botInstructions[platform]
+  const { tokenLabel, steps, command, warning } = botInstructions[platform]
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -31,7 +31,7 @@ export default function BotDialog({ bot, onSaved, onClose }: { bot?: Bot; onSave
         notify('Bot saved.')
       } else {
         await addBot({ platform, name, token })
-        notify(`${name} was added. Run /add-channel in the channels it will post to.`)
+        notify(`${name} was added. Run ${command} in the channels it will post to.`)
       }
       onSaved()
       onClose()
@@ -63,6 +63,7 @@ export default function BotDialog({ bot, onSaved, onClose }: { bot?: Bot; onSave
             </select>
           </Label>
         )}
+        {warning && <ErrorMessage>{warning}</ErrorMessage>}
         <Field
           label="Name"
           value={name}
