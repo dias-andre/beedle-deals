@@ -124,7 +124,7 @@ Logging in requires HTTPS or `localhost`: the session cookie is not sent over pl
 |---------------------------|----------|-------------------------------------------------------------------------|
 | `product.name`            | yes      | The product name, as listed by the store                                |
 | `product.category`        | yes      | A free-text category (helps the generated copy)                         |
-| `product.externalId`      | no       | The store's own product id                                              |
+| `product.externalId`      | no       | The store's own product id. Send it when you can: it spares an AI call  |
 | `product.affiliateUrl`    | yes      | Your affiliate link                                                     |
 | `product.imageUrl`        | yes      | A picture of the product                                                |
 | `product.priceInCents`    | yes      | Price in cents (e.g. `19990` for 199.90)                                |

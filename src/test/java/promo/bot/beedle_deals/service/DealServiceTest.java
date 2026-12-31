@@ -145,4 +145,48 @@ public class DealServiceTest {
     assertThrows(UnprocessableEntityException.class, () -> application.execute(request(), SENDER));
     verifyNoInteractions(llm);
   }
+
+  private DealRequest offer(String name, String externalId, int price) {
+    return new DealRequest(name, "Fones de Ouvido", "store", externalId, "https://example.com/deal",
+        "https://example.com/img.jpg", price, 50, List.of(games));
+  }
+
+  @Test
+  void shouldKnowTheProductByTheIdOfTheStore() {
+    application.execute(offer("AirPods Pro 2", "B0CHWRXH8B", 12000), SENDER);
+    clearInvocations(llm);
+
+    application.execute(offer("Fone Apple com outro nome", "B0CHWRXH8B", 11000), SENDER);
+
+    verifyNoInteractions(llm);
+  }
+
+  @Test
+  void shouldKnowTheProductByATitleAlreadySeen() {
+    application.execute(offer("AirPods Pro 2", null, 12000), SENDER);
+    clearInvocations(llm);
+
+    application.execute(offer("  airpods PRO-2! ", null, 11000), SENDER);
+
+    verifyNoInteractions(llm);
+  }
+
+  @Test
+  void shouldNotRepeatAnOfferSentBeforeWithTheIdOfTheStore() {
+    application.execute(offer("AirPods Pro 2", "B0CHWRXH8B", 12000), SENDER);
+
+    assertThrows(AlreadyExistsException.class,
+        () -> application.execute(offer("AirPods Pro 2", null, 12000), SENDER));
+  }
+
+  @Test
+  void shouldNotConfuseThePlusModel() {
+    application.execute(offer("Galaxy S24", null, 12000), SENDER);
+    clearInvocations(llm);
+    when(llm.generateCanonicalSlug(anyString())).thenReturn("galaxy-s24-plus");
+
+    application.execute(offer("Galaxy S24+", null, 12000), SENDER);
+
+    verify(llm).generateCanonicalSlug("Galaxy S24+");
+  }
 }

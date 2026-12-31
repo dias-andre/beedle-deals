@@ -11,6 +11,7 @@ import jakarta.transaction.Transactional;
 
 import java.text.Normalizer;
 import java.util.Locale;
+import java.util.Optional;
 
 /** Finds or creates the deal and its message, before anything is posted. */
 @Service
@@ -27,20 +28,36 @@ public class DealPreparation {
 
   @Transactional
   public Deal prepare(DealRequest request) {
-    String slug = llm.generateCanonicalSlug(request.productName());
-    // Falls back to the canonical slug when the caller did not send the store's own product id.
-    String externalId = request.externalId() != null && !request.externalId().isBlank()
-        ? request.externalId()
-        : slug;
+    String store = request.store();
+    String externalId = request.externalId() == null || request.externalId().isBlank() ? null : request.externalId();
+    String titleKey = titleKey(request.productName());
 
-    Deal deal = deals.findByKey(request.store(), externalId, request.priceInCents()).orElse(null);
-    boolean isNew = deal == null;
-    if (isNew) {
-      ProductModel product = products.getByCanonicalSlug(slug).orElseGet(() -> createProduct(request, slug));
-      deal = new Deal(product, request.store(), externalId, request.priceInCents());
+    // The AI is only asked about what neither the id of the store nor the title can tell.
+    ProductModel product = (externalId == null ? Optional.<ProductModel>empty() : deals.findProduct(store, externalId))
+        .or(() -> products.findByTitle(store, titleKey))
+        .orElseGet(() -> identify(request));
+    if (!titleKey.isEmpty() && products.findByTitle(store, titleKey).isEmpty()) {
+      products.addTitle(store, titleKey, product);
     }
+
+    Optional<Deal> existing = externalId != null
+        ? deals.findByKey(store, externalId, request.priceInCents())
+        : deals.findByProduct(store, product.getId(), request.priceInCents());
+    Deal deal = existing.orElseGet(() -> new Deal(product, store,
+        // Falls back to the canonical slug when the caller did not send the store's own product id.
+        externalId != null ? externalId : product.getCanonicalSlug(), request.priceInCents()));
     deal.update(request.affiliateUrl(), request.imageUrl(), request.discountPercent());
-    return isNew ? deals.create(deal) : deal;
+    return existing.isPresent() ? deal : deals.create(deal);
+  }
+
+  private ProductModel identify(DealRequest request) {
+    String slug = llm.generateCanonicalSlug(request.productName());
+    return products.getByCanonicalSlug(slug).orElseGet(() -> createProduct(request, slug));
+  }
+
+  // "S24+" and "S24" are different products.
+  private static String titleKey(String title) {
+    return title == null ? "" : toSlug(title.replace("+", " plus "));
   }
 
   private ProductModel createProduct(DealRequest request, String slug) {

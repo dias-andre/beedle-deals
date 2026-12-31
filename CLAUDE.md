@@ -49,7 +49,7 @@ In `dev`, `SampleDataConfig` fills an empty database with fictional data, includ
 
 ### Deal flow
 
-A `Deal` is what is announced (unique by store, external id and price) and a `Delivery` is one post of it to one channel. `DealService` checks the channels, `DealPreparation` asks the LLM for a canonical slug and finds or creates the deal (the copy is generated only once per product), and `DeliveryExecutor` posts to each destination in its own transaction: the delivery is saved, then sent, and rolled back if the platform refuses. It throws only when no destination got the deal. `resend` reuses the deal without calling the LLM.
+A `Deal` is what is announced (unique by store, external id and price) and a `Delivery` is one post of it to one channel. `DealService` checks the channels, `DealPreparation` finds the product by the store's id, then by a title already seen in that store (`product_title`), and only then asks the LLM for a canonical slug; it finds or creates the deal (the copy is generated only once per product), and `DeliveryExecutor` posts to each destination in its own transaction: the delivery is saved, then sent, and rolled back if the platform refuses. It throws only when no destination got the deal. `resend` reuses the deal without calling the LLM.
 
 ## Database
 

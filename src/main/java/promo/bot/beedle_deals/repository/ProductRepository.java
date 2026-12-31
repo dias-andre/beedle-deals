@@ -1,6 +1,7 @@
 package promo.bot.beedle_deals.repository;
 
 import promo.bot.beedle_deals.model.ProductModel;
+import promo.bot.beedle_deals.model.ProductTitle;
 import java.util.Optional;
 
 import org.springframework.stereotype.Repository;
@@ -26,6 +27,19 @@ public class ProductRepository {
         .executeUpdate();
     return affectedLines > 0;
   }
+  public Optional<ProductModel> findByTitle(String store, String titleKey) {
+    return Optional.ofNullable(entityManager
+        .createQuery("SELECT t.product FROM ProductTitle t WHERE t.store = :store AND t.titleKey = :key",
+            ProductModel.class)
+        .setParameter("store", store)
+        .setParameter("key", titleKey)
+        .getSingleResultOrNull());
+  }
+
+  public void addTitle(String store, String titleKey, ProductModel product) {
+    entityManager.persist(new ProductTitle(store, titleKey, product));
+  }
+
   public Optional<ProductModel> getByCanonicalSlug(String slug) {
     ProductModel product = this.entityManager
         .createQuery("SELECT p FROM ProductModel p WHERE p.canonicalSlug = :slug", ProductModel.class)

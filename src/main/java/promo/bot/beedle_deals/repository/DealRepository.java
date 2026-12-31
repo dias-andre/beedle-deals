@@ -2,6 +2,7 @@ package promo.bot.beedle_deals.repository;
 
 import promo.bot.beedle_deals.exception.AlreadyExistsException;
 import promo.bot.beedle_deals.model.Deal;
+import promo.bot.beedle_deals.model.ProductModel;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.hibernate.exception.ConstraintViolationException;
@@ -31,6 +32,31 @@ public class DealRepository {
         .setParameter("id", id)
         .getSingleResultOrNull());
   }
+  /** The product of the latest deal that the store announced with this id. */
+  public Optional<ProductModel> findProduct(String store, String externalId) {
+    return entityManager
+        .createQuery("SELECT d.product FROM Deal d WHERE d.store = :store AND d.externalId = :externalId "
+            + "ORDER BY d.createdAt DESC", ProductModel.class)
+        .setParameter("store", store)
+        .setParameter("externalId", externalId)
+        .setMaxResults(1)
+        .getResultStream()
+        .findFirst();
+  }
+
+  /** For requests without the id of the store. */
+  public Optional<Deal> findByProduct(String store, UUID productId, Integer priceInCents) {
+    return entityManager
+        .createQuery("SELECT d FROM Deal d WHERE d.store = :store AND d.product.id = :product "
+            + "AND d.priceInCents = :price ORDER BY d.createdAt DESC", Deal.class)
+        .setParameter("store", store)
+        .setParameter("product", productId)
+        .setParameter("price", priceInCents)
+        .setMaxResults(1)
+        .getResultStream()
+        .findFirst();
+  }
+
   public Optional<Deal> findByKey(String store, String externalId, Integer priceInCents) {
     return Optional.ofNullable(entityManager
         .createQuery("SELECT d FROM Deal d WHERE d.store = :store AND d.externalId = :externalId "
