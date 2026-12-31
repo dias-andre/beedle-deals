@@ -185,7 +185,7 @@ Beedle is built so new chat platforms can be plugged in without touching the res
 Curious about what's under the hood, or want to run it without Docker?
 
 - **Built with:** Java 17, Spring Boot 4, PostgreSQL 16, React, Tailwind CSS, [JDA](https://github.com/discord-jda/JDA) for Discord, TelegramBots, the Anthropic Java SDK and the Groq API.
-- **Architecture:** hexagonal (ports & adapters). The core domain and use cases know nothing about Discord, the database or the AI provider, which is what makes adding a new platform easy.
+- **Architecture:** simple layers (controllers, services, repositories). The AI providers and the chat platforms sit behind small interfaces, so another one can be added without touching how a deal is sent.
 - **API docs:** an OpenAPI/Swagger UI is generated automatically by SpringDoc at `/swagger-ui/index.html`.
 - **Run locally:** copy `.env.example` to `.env`, fill it in and run `./run.sh` (requires Java 17+). Use `./run.sh dev` to also start the admin panel with live reload on `http://localhost:5173` (requires Node.js 22.22+).
 - **Build:** `./mvnw clean package -DskipTests` creates a single jar with the API and the admin panel. Maven downloads its own Node.js; add `-DskipFrontend` to leave the panel out.

@@ -1,0 +1,156 @@
+package promo.bot.beedle_deals.controller;
+
+import promo.bot.beedle_deals.config.SecurityConfig;
+import promo.bot.beedle_deals.model.ApiKey;
+import promo.bot.beedle_deals.model.BotsStatus;
+import promo.bot.beedle_deals.model.DealSender;
+import promo.bot.beedle_deals.model.LLMStatus;
+import promo.bot.beedle_deals.model.SystemStatus;
+import promo.bot.beedle_deals.service.AdminAuthService;
+import promo.bot.beedle_deals.service.ApiKeyService;
+import promo.bot.beedle_deals.service.DealService;
+import promo.bot.beedle_deals.service.GroupService;
+import promo.bot.beedle_deals.service.HistoryService;
+import promo.bot.beedle_deals.service.StatusService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Optional;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static promo.bot.beedle_deals.controller.AdminSessions.admin;
+
+@WebMvcTest(controllers = { NotificationController.class, AuthController.class, UserController.class, StatusController.class,
+    GroupController.class, ApiKeyController.class },
+    properties = { "spring.profiles.active=prod" })
+@Import(SecurityConfig.class)
+public class ApiAccessRulesTest {
+
+  private static final String API_KEY = "bdl_some-key";
+
+  private static final String BODY = """
+      {"product": {"name": "Product", "category": "Eletronicos", "affiliateUrl": "https://example.com",
+        "imageUrl": "https://example.com/img.jpg", "priceInCents": 1000, "discountPercent": 10},
+       "channelIds": ["0198c0de-0000-7000-8000-000000000001"], "store": "some-store"}
+      """;
+
+  @Autowired
+  private MockMvc mockMvc;
+
+  @MockitoBean
+  private DealService dealUseCase;
+
+  @MockitoBean
+  private HistoryService history;
+
+  @MockitoBean
+  private AdminAuthService auth;
+
+  @MockitoBean
+  private ApiKeyService apiKeys;
+
+  @MockitoBean
+  private StatusService systemStatus;
+
+  @MockitoBean
+  private GroupService groups;
+
+  @BeforeEach
+  void setUp() {
+    when(auth.isSessionValid(any(), anyInt())).thenReturn(true);
+    when(apiKeys.authenticate(API_KEY))
+        .thenReturn(Optional.of(new ApiKey("scraper", "hash", "bdl_123456", OffsetDateTime.now())));
+  }
+
+  private MockHttpServletRequestBuilder notification() {
+    return post("/api/v1/notifications").contentType(MediaType.APPLICATION_JSON).content(BODY);
+  }
+
+  private MockHttpServletRequestBuilder setup() {
+    return post("/api/v1/auth/setup").contentType(MediaType.APPLICATION_JSON)
+        .content("{\"code\": \"setup-code\", \"username\": \"andre\", \"password\": \"correct-password\"}");
+  }
+
+  @Test
+  void shouldAcceptApiKeyWithoutCsrfToken() throws Exception {
+    mockMvc.perform(notification().header("X-API-KEY", API_KEY))
+        .andExpect(status().isOk());
+    verify(dealUseCase).execute(any(), eq(new DealSender(DealSender.Type.API_KEY, "scraper")));
+
+    mockMvc.perform(get("/api/v1/groups").header("X-API-KEY", API_KEY)).andExpect(status().isOk());
+  }
+
+  @Test
+  void shouldReturn401WhenApiKeyIsMissingOrWrong() throws Exception {
+    mockMvc.perform(notification()).andExpect(status().isUnauthorized());
+    mockMvc.perform(notification().header("X-API-KEY", "wrong")).andExpect(status().isUnauthorized());
+  }
+
+  @Test
+  void shouldAcceptAdminSessionWithCsrfToken() throws Exception {
+    mockMvc.perform(notification().with(admin()).with(csrf()))
+        .andExpect(status().isOk());
+    verify(dealUseCase).execute(any(), eq(new DealSender(DealSender.Type.USER, "andre")));
+  }
+
+  @Test
+  void shouldReturn403WhenAdminSessionHasNoCsrfToken() throws Exception {
+    mockMvc.perform(notification().with(admin()))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
+  void shouldReturn401WhenSessionWasRevoked() throws Exception {
+    when(auth.isSessionValid(any(), anyInt())).thenReturn(false);
+
+    mockMvc.perform(notification().with(admin()).with(csrf())).andExpect(status().isUnauthorized());
+    mockMvc.perform(get("/api/v1/users").with(admin())).andExpect(status().isUnauthorized());
+  }
+
+  @Test
+  void shouldNotAcceptApiKeyOnPanelRoutes() throws Exception {
+    for (var request : List.of(get("/api/v1/users"), get("/api/v1/status"), get("/api/v1/notifications"),
+        get("/api/v1/auth/me"), get("/api/v1/api-keys"), delete("/api/v1/groups/123"))) {
+      mockMvc.perform(request.header("X-API-KEY", API_KEY)).andExpect(status().isForbidden());
+    }
+    mockMvc.perform(get("/api/v1/users").with(admin())).andExpect(status().isOk());
+  }
+
+  @Test
+  void shouldShowStatusOnlyToPanelUsers() throws Exception {
+    when(systemStatus.get()).thenReturn(new SystemStatus(new BotsStatus(2, 1),
+        new LLMStatus(true, "some-model"), "prod"));
+
+    mockMvc.perform(get("/api/v1/status")).andExpect(status().isUnauthorized());
+    mockMvc.perform(get("/api/v1/status").with(admin()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.bots.total").value(2))
+        .andExpect(jsonPath("$.ai.model").value("some-model"));
+  }
+
+  @Test
+  void shouldRequireCsrfTokenOnSetup() throws Exception {
+    mockMvc.perform(setup()).andExpect(status().isForbidden());
+    mockMvc.perform(setup().header("X-API-KEY", API_KEY)).andExpect(status().isForbidden());
+    mockMvc.perform(setup().with(csrf())).andExpect(status().isCreated());
+  }
+}

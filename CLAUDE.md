@@ -21,33 +21,35 @@ There is no linter or formatter configured for the Java code.
 
 ## Architecture
 
-Hexagonal, under `src/main/java/promo/bot/beedle_deals`:
+Simple layers, under `src/main/java/promo/bot/beedle_deals`:
 
-- `core/domain`, `core/usecases` (inbound ports), `core/ports` (outbound ports), `core/exceptions`
-- `application` implements the use cases. These classes have no Spring annotations; they are wired by hand in `infra/config/BeanConfiguration`, so a new use case needs a `@Bean` there.
-- `adapters/in` (REST controllers, Discord and Telegram commands), `adapters/out` (database, Discord, Telegram, AI)
+- `controller` (REST, with `controller/dto`) calls `service`, which uses `repository`
+- `model` (entities and records), `exception`, `security`, `config`
+- `ai` (Claude, Groq) and `bot` (`bot/discord`, `bot/telegram`)
 
-Domain classes double as JPA entities. Repository adapters use `EntityManager` directly, not Spring Data interfaces.
+Services and repositories are concrete classes, found by Spring through `@Service` and `@Repository`. Create an interface only when there is more than one implementation: today `LlmGenerator` and `AiConnection` (AIs), and `PlatformConnector` and `BotSession` (bot platforms).
 
-`WebExceptionHandler` maps core exceptions to HTTP statuses, so controllers do not catch them.
+The classes of `model` are also the JPA entities. Repositories use `EntityManager` directly, not Spring Data interfaces.
+
+`WebExceptionHandler` maps the exceptions of `exception` to HTTP statuses, so controllers do not catch them.
 
 ### Bots
 
-Each row of `bot` is one login with its own token and channels. `BotApplication` keeps a `BotSession` per bot and is the `NotificationServicePort`. A platform is a `BotPlatformPort` (`DiscordPlatform`, `TelegramPlatform`) whose `connect` throws `UnprocessableEntityException` for a refused token and `IntegrationUnavailableException` when out of reach, which is retried every minute. A new one also needs a value in `BotPlatform`, a name in `api/bots.ts` and instructions in `platforms.tsx`.
+Each row of `bot` is one login with its own token and channels. `BotService` keeps a `BotSession` per bot and sends through it. A platform is a `PlatformConnector` (`DiscordPlatform`, `TelegramPlatform`) whose `connect` throws `UnprocessableEntityException` for a refused token and `IntegrationUnavailableException` when out of reach, which is retried every minute. A new one also needs a value in `BotPlatform`, a name in `api/bots.ts` and instructions in `platforms.tsx`.
 
 `TelegramPlatform` is experimental: it was never run against Telegram, only against fake answers. Do not log its exceptions, which can carry the address with the token.
 
 ### AI
 
-The AI adapters implement `IntegrationPort` (`AnthropicLLMGenerator`, `GroqLLMGenerator`). `IntegrationApplication` reads each token from the `integration` table, or from the environment variables when the panel has none, and calls `connect` once the application is up. A new provider needs an adapter, a value in `IntegrationProvider`, an entry in `IntegrationConfig`, one in `providers` (`api/integrations.ts`), `services.tsx` and `icons.ts`. `LLMRouter` is the `LLMGeneratorPort` that use cases receive, and sends each request to the AI chosen in the panel (the only `active` row), or to the first configured one. Prompts and answer parsing are shared in `LlmTexts`.
+`AnthropicLLMGenerator` and `GroqLLMGenerator` implement `AiConnection` and `LlmGenerator`. `IntegrationService` reads each token from the `integration` table, or from the environment variables when the panel has none, and calls `connect` once the application is up. A new provider needs an adapter, a value in `IntegrationProvider`, an entry in `IntegrationConfig`, one in `providers` (`api/integrations.ts`), `services.tsx` and `icons.ts`. `LlmRouter` is the `LlmGenerator` that services receive, and sends each request to the AI chosen in the panel (the only `active` row), or to the first configured one. Prompts and answer parsing are shared in `LlmTexts`.
 
-Tokens of bots and AIs are encrypted by `AesGcmSecretCipher` with the key of `SECRET_KEY_FILE` and never leave the backend, not even in error messages.
+Tokens of bots and AIs are encrypted by `SecretCipher` with the key of `SECRET_KEY_FILE` and never leave the backend, not even in error messages.
 
 In `dev`, `SampleDataConfig` fills an empty database with fictional data, including a bot without a token. A test that boots the whole application must leave the AI keys out, or it connects to real services.
 
 ### Deal flow
 
-A `Deal` is what is announced (unique by store, external id and price) and a `Delivery` is one post of it to one channel. `DealApplication` checks the channels, `DealPreparation` asks the LLM for a canonical slug and finds or creates the deal (the copy is generated only once per product), and `DeliveryExecutor` posts to each destination in its own transaction: the delivery is saved, then sent, and rolled back if the platform refuses. It throws only when no destination got the deal. `resend` reuses the deal without calling the LLM.
+A `Deal` is what is announced (unique by store, external id and price) and a `Delivery` is one post of it to one channel. `DealService` checks the channels, `DealPreparation` asks the LLM for a canonical slug and finds or creates the deal (the copy is generated only once per product), and `DeliveryExecutor` posts to each destination in its own transaction: the delivery is saved, then sent, and rolled back if the platform refuses. It throws only when no destination got the deal. `resend` reuses the deal without calling the LLM.
 
 ## Database
 
@@ -55,7 +57,7 @@ Flyway migrations live in `src/main/resources/db/migration` and are run by `Flyw
 
 ## Authentication
 
-Rules live in `infra/config/SecurityConfig`:
+Rules live in `config/SecurityConfig`:
 
 | Routes (`/api/v1`) | `prod` profile |
 |---|---|
@@ -70,7 +72,7 @@ API keys belong to external systems, not to users. They are created in the panel
 
 The session holds an `AdminPrincipal` with the user's `session_version`, which `SessionRevocationFilter` checks against the database on every `/api` request. Changing the password increments it, and removing the user makes it unmatchable, so both revoke open sessions.
 
-In `@WebMvcTest`, add `@Import(SecurityConfig.class)`, otherwise Spring's default security applies, and mock `AdminAuthUseCases` and `ApiKeyUseCases`, which it needs. Use `AdminSessions.admin()` for a logged in request; `user(...)` is rejected as a revoked session. `csrf()` from spring-security-test swaps the CSRF token repository of the cached context, so tests that assert on the `XSRF-TOKEN` cookie need a fresh context.
+In `@WebMvcTest`, add `@Import(SecurityConfig.class)`, otherwise Spring's default security applies, and mock `AdminAuthService` and `ApiKeyService`, which it needs. Use `AdminSessions.admin()` for a logged in request; `user(...)` is rejected as a revoked session. `csrf()` from spring-security-test swaps the CSRF token repository of the cached context, so tests that assert on the `XSRF-TOKEN` cookie need a fresh context.
 
 ## Tests
 
