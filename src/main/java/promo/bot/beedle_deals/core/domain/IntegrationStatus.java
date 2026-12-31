@@ -2,9 +2,12 @@ package promo.bot.beedle_deals.core.domain;
 
 import java.time.OffsetDateTime;
 
-/** Never carries the token. {@code problem} is null when the service accepted the current token. */
+/**
+ * Never carries the token. {@code problem} is null when the service accepted the current token. {@code active} is
+ * false for an AI that is not the one writing the posts.
+ */
 public record IntegrationStatus(IntegrationProvider provider, Source source, String lastFour, String model,
-    String problem, StoredToken stored) {
+    String problem, boolean active, StoredToken stored) {
 
   /** Where the token in use comes from. */
   public enum Source {

@@ -9,7 +9,7 @@ If you run a deals community, an affiliate channel or just want to tell your fri
 ## What you get
 
 - **Posts that look good** — every deal arrives as a polished Discord message with the product image and a link ready to click.
-- **Copy written for you** — Beedle asks [Claude](https://www.anthropic.com/claude) to write a short, appealing title and description for each new product. It is only generated once and then reused, so it stays fast and cheap.
+- **Copy written for you** — Beedle asks an AI, [Claude](https://www.anthropic.com/claude) or an open model on [Groq](https://groq.com/), to write a short, appealing title and description for each new product. It is only generated once and then reused, so it stays fast and cheap.
 - **No repeated deals** — the same product, on the same store, at the same price is only announced once. Your community won't see the same post twice.
 - **Many servers, one bot** — add Beedle to as many Discord servers and channels as you like and choose where each deal goes.
 - **Simple to connect** — send a deal with a single web request, so it plays nicely with your scrapers, spreadsheets or automation tools.
@@ -24,9 +24,9 @@ You will need:
 
 - [Docker](https://docs.docker.com/get-docker/) installed
 - A Discord account, to create the bot
-- An [Anthropic](https://platform.claude.com/) account with credits, for the generated copy
+- For the generated copy, an [Anthropic](https://platform.claude.com/) account with credits or a [Groq](https://console.groq.com/) account, which has a free plan
 
-The panel shows where to get the Discord token and the Anthropic key.
+The panel shows where to get the Discord token and the AI keys. With both AIs configured, you choose which one writes.
 
 **1. Create a `.env` file with your settings**
 
@@ -157,7 +157,8 @@ All of them start with `/api/v1`. In `prod`, external systems send their API key
 | `GET /api-keys`, `POST /api-keys` | session         | Lists and creates API keys                         |
 | `DELETE /api-keys/{id}`        | session            | Revokes an API key                                 |
 | `GET /integrations`            | session            | Shows the integrations, without their tokens       |
-| `PUT /integrations/{provider}` | session            | Checks and saves the `token` and `model` of `DISCORD` or `ANTHROPIC` |
+| `PUT /integrations/{provider}` | session            | Checks and saves the `token` and `model` of `DISCORD`, `ANTHROPIC` or `GROQ` |
+| `PUT /integrations/{provider}/active` | session      | Chooses the AI that writes the posts                |
 | `DELETE /integrations/{provider}` | session         | Forgets what the panel saved                       |
 | `GET /integrations/{provider}/models` | session     | Lists the AI models available                      |
 | `GET /status`                  | session            | Shows the current configuration, without secrets   |
@@ -172,7 +173,7 @@ Beedle is built so new chat platforms can be plugged in without touching the res
 
 Curious about what's under the hood, or want to run it without Docker?
 
-- **Built with:** Java 17, Spring Boot 4, PostgreSQL 16, React, Tailwind CSS, [JDA](https://github.com/discord-jda/JDA) for Discord and the Anthropic Java SDK.
+- **Built with:** Java 17, Spring Boot 4, PostgreSQL 16, React, Tailwind CSS, [JDA](https://github.com/discord-jda/JDA) for Discord, the Anthropic Java SDK and the Groq API.
 - **Architecture:** hexagonal (ports & adapters). The core domain and use cases know nothing about Discord, the database or the AI provider, which is what makes adding a new platform easy.
 - **API docs:** an OpenAPI/Swagger UI is generated automatically by SpringDoc at `/swagger-ui/index.html`.
 - **Run locally:** copy `.env.example` to `.env`, fill it in and run `./run.sh` (requires Java 17+). Use `./run.sh dev` to also start the admin panel with live reload on `http://localhost:5173` (requires Node.js 22.22+).
@@ -189,6 +190,8 @@ Curious about what's under the hood, or want to run it without Docker?
 | `DISCORD_TOKEN`     | Optional. Discord bot token, used while none is saved in the panel. Without any and with `APP_MODE=dev`, an empty database is filled with sample channels and deals |
 | `ANTHROPIC_API_KEY` | Optional. Anthropic API key, used while none is saved in the panel                |
 | `ANTHROPIC_MODEL`   | Optional. Claude model id, used while none is chosen in the panel (default: `claude-opus-5-5`) |
+| `GROQ_API_KEY`      | Optional. Groq API key, used while none is saved in the panel                     |
+| `GROQ_MODEL`        | Optional. Groq model id, used while none is chosen in the panel (default: `openai/gpt-oss-120b`) |
 | `APP_MODE`          | `prod` or `dev` (default). In `dev`, sending deals and listing channels require no API key |
 | `SECRET_KEY_FILE`   | Optional. File with the key that encrypts the tokens, created when missing (default: `data/secret.key`) |
 | `PANEL_URL`         | Optional. Address used in the first access link of the log (default: `http://localhost:8080`) |

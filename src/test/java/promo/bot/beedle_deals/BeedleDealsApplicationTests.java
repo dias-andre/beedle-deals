@@ -12,6 +12,7 @@ import promo.bot.beedle_deals.adapters.in.web.IntegrationControllerTest;
 import promo.bot.beedle_deals.adapters.out.AesGcmSecretCipherTest;
 import promo.bot.beedle_deals.adapters.out.DiscordConnectionTest;
 import promo.bot.beedle_deals.application.IntegrationApplicationTest;
+import promo.bot.beedle_deals.adapters.out.GroqLLMGeneratorTest;
 import promo.bot.beedle_deals.adapters.out.db.AdminUserRepositoryAdapterTest;
 import promo.bot.beedle_deals.adapters.out.DiscordNotificationServiceTest;
 import promo.bot.beedle_deals.adapters.out.db.GroupRepositoryAdapterTest;
@@ -20,6 +21,7 @@ import promo.bot.beedle_deals.application.AdminAuthApplicationTest;
 import promo.bot.beedle_deals.application.ApiKeyApplicationTest;
 import promo.bot.beedle_deals.application.DealApplicationTest;
 import promo.bot.beedle_deals.application.GroupApplicationTest;
+import promo.bot.beedle_deals.infra.config.ApplicationContextTest;
 import promo.bot.beedle_deals.infra.config.WebConfigTest;
 
 @Suite
@@ -31,8 +33,10 @@ import promo.bot.beedle_deals.infra.config.WebConfigTest;
     UserControllerTest.class,
     GroupControllerTest.class,
     WebConfigTest.class,
+    ApplicationContextTest.class,
     AesGcmSecretCipherTest.class,
     DiscordConnectionTest.class,
+    GroqLLMGeneratorTest.class,
     IntegrationApplicationTest.class,
     IntegrationControllerTest.class,
     DiscordNotificationServiceTest.class,

@@ -28,6 +28,11 @@ public class IntegrationController {
     return integrations.update(provider, dto.token(), dto.model());
   }
 
+  @PutMapping("/{provider}/active")
+  public IntegrationStatus activate(@PathVariable IntegrationProvider provider) {
+    return integrations.activate(provider);
+  }
+
   @DeleteMapping("/{provider}")
   public IntegrationStatus remove(@PathVariable IntegrationProvider provider) {
     return integrations.remove(provider);
