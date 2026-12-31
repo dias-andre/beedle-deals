@@ -25,6 +25,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static promo.bot.beedle_deals.core.domain.IntegrationProvider.ANTHROPIC;
 import static promo.bot.beedle_deals.core.domain.IntegrationProvider.DISCORD;
+import static promo.bot.beedle_deals.core.domain.IntegrationProvider.GROQ;
 
 @DataJpaTest
 @Import(IntegrationRepositoryAdapter.class)
@@ -39,19 +40,22 @@ public class IntegrationApplicationTest {
 
   private final IntegrationPort discord = mock(IntegrationPort.class);
   private final IntegrationPort anthropic = mock(IntegrationPort.class);
+  private final IntegrationPort groq = mock(IntegrationPort.class);
 
   @BeforeEach
   void setUp() {
     when(discord.provider()).thenReturn(DISCORD);
     when(anthropic.provider()).thenReturn(ANTHROPIC);
+    when(groq.provider()).thenReturn(GROQ);
   }
 
   private IntegrationApplication application(String discordToken, String keyFile) {
     Map<IntegrationProvider, IntegrationSettings> environment = Map.of(
         DISCORD, new IntegrationSettings(discordToken, null),
-        ANTHROPIC, new IntegrationSettings("env-key-1234", "default-model"));
+        ANTHROPIC, new IntegrationSettings("env-key-1234", "default-model"),
+        GROQ, new IntegrationSettings("", "groq-model"));
     return new IntegrationApplication(repository, new AesGcmSecretCipher(folder.resolve(keyFile).toString()),
-        List.of(discord, anthropic), environment);
+        List.of(discord, anthropic, groq), environment);
   }
 
   private IntegrationApplication application() {
@@ -167,5 +171,41 @@ public class IntegrationApplicationTest {
     assertEquals(Source.NONE, status.source());
     assertTrue(status.problem().contains("9876"));
     assertNull(restarted.update(DISCORD, "panel-token-9876", null).problem());
+  }
+
+  @Test
+  void shouldKeepTheCurrentAiUntilAnotherIsChosen() {
+    var application = application();
+    application.update(GROQ, "groq-token", null);
+
+    assertEquals(ANTHROPIC, application.activeAi());
+    assertFalse(application.get(GROQ).active());
+
+    assertTrue(application.activate(GROQ).active());
+    assertEquals(GROQ, application.activeAi());
+    assertFalse(application.get(ANTHROPIC).active());
+
+    application.activate(ANTHROPIC);
+    assertEquals(ANTHROPIC, application.activeAi());
+    assertFalse(repository.find(GROQ).orElseThrow().isActive());
+  }
+
+  @Test
+  void shouldFallBackWhenTheChosenAiHasNoToken() {
+    var application = application();
+    application.update(GROQ, "groq-token", null);
+    application.activate(GROQ);
+
+    application.remove(GROQ);
+
+    assertEquals(ANTHROPIC, application.activeAi());
+  }
+
+  @Test
+  void shouldOnlyChooseAnAiWithAToken() {
+    var application = application();
+
+    assertThrows(UnprocessableEntityException.class, () -> application.activate(GROQ));
+    assertThrows(UnprocessableEntityException.class, () -> application.activate(DISCORD));
   }
 }

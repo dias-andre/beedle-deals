@@ -1,7 +1,8 @@
-import { LoaderCircle, PencilLine, Plus, RefreshCw, Trash2 } from 'lucide-react'
+import { CircleCheck, LoaderCircle, PencilLine, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import { useCallback, useState, type ReactNode } from 'react'
 import { errorMessage } from '../api/client.ts'
 import {
+  activateIntegration,
   isWorking,
   listModels,
   providers,
@@ -90,6 +91,16 @@ function Row({ integration, onChange }: { integration: Integration; onChange: ()
   const [dialog, setDialog] = useState<'replace' | 'remove' | null>(null)
   const [testing, setTesting] = useState(false)
 
+  async function use() {
+    try {
+      await activateIntegration(provider)
+      notify(`${name} now writes the posts.`)
+      onChange()
+    } catch (failure) {
+      notify(errorMessage(failure), 'error')
+    }
+  }
+
   async function test() {
     setTesting(true)
     try {
@@ -128,6 +139,20 @@ function Row({ integration, onChange }: { integration: Integration; onChange: ()
         <Status integration={integration} />
         {problem && <span className="block max-w-72 text-sm whitespace-normal text-alarm">{problem}</span>}
       </td>
+      {group === 'AI' && (
+        <td className="px-3 py-4">
+          {integration.active ? (
+            <span className="inline-flex items-center gap-2 font-semibold text-beetle">
+              <CircleCheck aria-hidden className="size-5" />
+              In use
+            </span>
+          ) : (
+            <Button variant="secondary" aria-label={`Use ${name}`} disabled={!isWorking(integration)} onClick={use}>
+              Use
+            </Button>
+          )}
+        </td>
+      )}
       <td className="px-5 py-4">
         <div className="flex justify-end gap-2">
           {source !== 'NONE' && (
@@ -206,6 +231,7 @@ export default function IntegrationTable({
                 <th className="px-3 py-3 font-medium">Key</th>
                 {group === 'AI' && <th className="px-3 py-3 font-medium">Model</th>}
                 <th className="px-3 py-3 font-medium">Status</th>
+                {group === 'AI' && <th className="px-3 py-3 font-medium">Writes the posts</th>}
                 <th className="px-5 py-3">
                   <span className="sr-only">Actions</span>
                 </th>

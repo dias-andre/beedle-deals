@@ -20,6 +20,12 @@ public interface IntegrationUseCases {
   /** Forgets what the panel configured and goes back to the environment variables, if they are set. */
   IntegrationStatus remove(IntegrationProvider provider);
 
+  /** Makes this AI the one that writes the posts. It must have a token. */
+  IntegrationStatus activate(IntegrationProvider provider);
+
+  /** The chosen AI. Without a choice, or when the chosen one has no token, the first that has one. */
+  IntegrationProvider activeAi();
+
   List<AiModel> models(IntegrationProvider provider);
 
   /** Connects every configured service. Failures are recorded, not thrown. */

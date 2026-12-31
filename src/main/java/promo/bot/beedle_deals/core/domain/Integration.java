@@ -40,13 +40,19 @@ public class Integration {
   public Integration(IntegrationProvider provider) {
     this.provider = provider;
     this.type = provider.getType();
-    this.active = true;
+    // There is a single notification service, but the AI in use is chosen among several.
+    this.active = provider.getType() != IntegrationProvider.Type.LLM;
     this.updatedAt = OffsetDateTime.now();
   }
 
   public void changeToken(String encryptedToken, String lastFour) {
     this.encryptedToken = encryptedToken;
     this.lastFour = lastFour;
+    this.updatedAt = OffsetDateTime.now();
+  }
+
+  public void changeActive(boolean active) {
+    this.active = active;
     this.updatedAt = OffsetDateTime.now();
   }
 

@@ -167,5 +167,5 @@ Os beans nascem sem token. Com a aplicação no ar, os tokens são lidos do banc
 
 Em aberto:
 
-- [ ] Roteador do `LLMGeneratorPort`, quando existir um segundo provedor de IA
+- [x] Segundo provedor de IA (Groq) e roteador do `LLMGeneratorPort`, com a escolha pelo painel
 - [ ] Com tokens reais, testar pelo painel: conectar o Discord, trocar o token, escolher o modelo e enviar uma oferta

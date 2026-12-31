@@ -23,7 +23,7 @@ public class SystemStatusApplication implements SystemStatusUseCase {
   @Override
   public SystemStatus get() {
     var discord = integrations.get(IntegrationProvider.DISCORD);
-    var ai = integrations.get(IntegrationProvider.ANTHROPIC);
+    var ai = integrations.get(integrations.activeAi());
     BotStatus bot = notificationService.status();
     return new SystemStatus(new BotStatus(discord.configured(), bot.connected(), bot.name(), bot.servers()),
         new LLMStatus(ai.configured(), ai.model()), mode);

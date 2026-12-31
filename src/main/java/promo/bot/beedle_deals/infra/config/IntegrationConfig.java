@@ -5,15 +5,18 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
 import org.springframework.core.annotation.Order;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import promo.bot.beedle_deals.application.IntegrationApplication;
+import promo.bot.beedle_deals.application.LLMRouter;
 import promo.bot.beedle_deals.core.domain.IntegrationProvider;
 import promo.bot.beedle_deals.core.domain.IntegrationSettings;
 import promo.bot.beedle_deals.core.ports.IntegrationPort;
 import promo.bot.beedle_deals.core.ports.IntegrationRepositoryPort;
+import promo.bot.beedle_deals.core.ports.LLMGeneratorPort;
 import promo.bot.beedle_deals.core.ports.SecretCipherPort;
 import promo.bot.beedle_deals.core.usecases.IntegrationUseCases;
 
@@ -27,14 +30,25 @@ import java.util.concurrent.TimeUnit;
 public class IntegrationConfig {
   private static final String DEFAULT_ANTHROPIC_MODEL = "claude-opus-5-5";
 
+  private static final String DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b";
+
   @Bean
   public IntegrationApplication integrationApplication(IntegrationRepositoryPort repository, SecretCipherPort cipher,
       List<IntegrationPort> adapters, @Value("${DISCORD_TOKEN:}") String discordToken,
-      @Value("${ANTHROPIC_API_KEY:}") String anthropicKey, @Value("${ANTHROPIC_MODEL:}") String anthropicModel) {
+      @Value("${ANTHROPIC_API_KEY:}") String anthropicKey, @Value("${ANTHROPIC_MODEL:}") String anthropicModel,
+      @Value("${GROQ_API_KEY:}") String groqKey, @Value("${GROQ_MODEL:}") String groqModel) {
     return new IntegrationApplication(repository, cipher, adapters, Map.of(
         IntegrationProvider.DISCORD, new IntegrationSettings(discordToken, null),
         IntegrationProvider.ANTHROPIC, new IntegrationSettings(anthropicKey,
-            anthropicModel.isBlank() ? DEFAULT_ANTHROPIC_MODEL : anthropicModel)));
+            anthropicModel.isBlank() ? DEFAULT_ANTHROPIC_MODEL : anthropicModel),
+        IntegrationProvider.GROQ, new IntegrationSettings(groqKey,
+            groqModel.isBlank() ? DEFAULT_GROQ_MODEL : groqModel)));
+  }
+
+  @Bean
+  @Primary
+  public LLMRouter llmRouter(IntegrationUseCases integrations, List<LLMGeneratorPort> generators) {
+    return new LLMRouter(integrations, generators);
   }
 
   @Component

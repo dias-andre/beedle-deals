@@ -60,7 +60,7 @@ public class IntegrationControllerTest {
 
   @Test
   void shouldNeverReturnTheToken() throws Exception {
-    var status = new IntegrationStatus(DISCORD, Source.PANEL, "oken", null, null, null);
+    var status = new IntegrationStatus(DISCORD, Source.PANEL, "oken", null, null, true, null);
     when(integrations.update(DISCORD, "some-token", null)).thenReturn(status);
     when(integrations.list()).thenReturn(List.of(status));
 
